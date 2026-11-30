@@ -1,0 +1,17 @@
+{
+  "files": [
+    ["generated/values/colors.xml", "app/src/main/res/values/colors.xml"],
+    ["generated/values-night/colors.xml", "app/src/main/res/values-night/colors.xml"],
+    ["generated/values/dimens.xml", "app/src/main/res/values/dimens.xml"],
+    ["strings/common-en.xml", "app/src/main/res/values/nj_strings.xml"],
+    ["strings/common-hi.xml", "app/src/main/res/values-hi/nj_strings.xml"],
+    ["wording.md", "docs/WORDING.md"]
+  ],
+  "icon": [
+    ["res/drawable/ic_launcher_background.xml", "app/src/main/res/drawable/ic_launcher_background.xml"],
+    ["res/drawable/ic_launcher_foreground.xml", "app/src/main/res/drawable/ic_launcher_foreground.xml"],
+    ["res/drawable/ic_launcher_monochrome.xml", "app/src/main/res/drawable/ic_launcher_monochrome.xml"],
+    ["res/mipmap-anydpi-v26/ic_launcher.xml", "app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml"],
+    ["res/mipmap-anydpi-v26/ic_launcher_round.xml", "app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml"]
+  ]
+}

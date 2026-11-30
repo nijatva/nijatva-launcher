@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app's own words. Design strings (nj_*) live in values/nj_strings.xml and are
+     copied from nijatva-design — never edit them here. -->
+<resources>
+    <string name="app_name">Nijatva Launcher</string>
+    <string name="tagline">Local only. No account, no cloud, no tracking.</string>
+
+    <!-- The privacy banner. It states this app's own permission truth; a banner that lies
+         is worse than no banner (SECURITY-POLICY.md 2.4). -->
+    <string name="privacy_title">Private by design</string>
+    <string name="privacy_note">Everything stays on this device.</string>
+    <string name="privacy_saf_state">Storage: %1$s</string>
+    <string name="privacy_internet_held">Network: %1$s</string>
+    <string name="privacy_saf_off">not requested yet</string>
+    <string name="privacy_saf_on">folder granted by you</string>
+    <string name="privacy_internet_no">no INTERNET permission</string>
+    <string name="privacy_internet_yes">INTERNET held — this app talks to the network</string>
+</resources>

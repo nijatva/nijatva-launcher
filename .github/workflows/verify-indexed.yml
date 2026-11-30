@@ -1,0 +1,45 @@
+# .github/workflows/verify-indexed.yml — njqa with strict-index: true, on the published APK.
+#
+# strict-index cannot run on a per-commit build: the index only holds released versionCodes, and
+# assembleRelease is not reproducible, so the sha256 never matches before publication. This job is
+# the place where "the released APK matches the index" is a true statement.
+name: verify-indexed
+
+on:
+  release:
+    types: [published]
+  schedule:
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  strict:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with:
+          repository: nijatva/nijatva-qa
+          ref: main
+          path: .njqa
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: .njqa/requirements-qa.txt
+
+      - run: pip install -r .njqa/requirements-qa.txt
+
+      - name: Download the published APK and the live index
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download --repo "${{ github.repository }}" --pattern '*.apk' --dir dist
+          curl -fsSL "https://raw.githubusercontent.com/nijatva/nijatva-suite/49363a6457d71a1c197a47d875e60f26669040fc/index-v1.json" -o index-v1.json
+
+      - name: njqa, strictly, against the published artifact
+        run: python .njqa/njqa.py apk dist/*.apk --class utility --index index-v1.json
