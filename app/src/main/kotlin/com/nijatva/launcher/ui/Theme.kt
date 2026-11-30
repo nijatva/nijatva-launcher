@@ -1,37 +1,102 @@
 package com.nijatva.launcher.ui
 
-import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.nijatva.launcher.R
+import com.nijatva.signature.SignatureTheme
 
 /**
- * Material3 scheme built from the nijatva-design tokens (res/values/colors.xml and
- * values-night/colors.xml, both copied from nijatva-design). No colour is written here:
- * the suite's look is one file upstream, and tools/check-design-sync.py keeps it that way.
+ * The suite's surface, read from the shared signature store so the Appearance screen
+ * actually changes this app: four surfaces (System, Dark, Light, Black) and three
+ * accents, chosen once and used by every Nijatva app.
+ *
+ * Background, surface, text, muted and hairline come from [SignatureTheme]; the
+ * accents and the semantic colours come from nijatva-design tokens in res/values.
  */
 @Composable
-fun NijatvaTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    // Both resource files define the same nj_ names; Android picks the night variant.
-    val scheme = darkColorScheme(
-        primary = colorResource(R.color.nj_accent),
-        secondary = colorResource(R.color.nj_accent_alt),
-        tertiary = colorResource(R.color.nj_accent_deep),
-        background = colorResource(R.color.nj_bg),
-        surface = colorResource(R.color.nj_surface),
-        surfaceVariant = colorResource(R.color.nj_surface_alt),
-        onBackground = colorResource(R.color.nj_text),
-        onSurface = colorResource(R.color.nj_text),
-        onSurfaceVariant = colorResource(R.color.nj_text_muted),
-        outline = colorResource(R.color.nj_border),
-        error = colorResource(R.color.nj_danger),
-    )
-    MaterialTheme(colorScheme = scheme, content = content)
+fun NijatvaTheme(
+    dark: Boolean,
+    accent: Int,
+    content: @Composable () -> Unit,
+) {
+    val context = LocalContext.current
+    val background = Color(SignatureTheme.background(context))
+    val surface = Color(SignatureTheme.surface(context))
+    val onSurface = Color(SignatureTheme.onSurface(context))
+    val muted = Color(SignatureTheme.muted(context))
+    val hairline = Color(SignatureTheme.hairline(context))
+    val accentColour = Color(accent)
+    // surfaceAlt has no light entry in the generated resources; the light value is
+    // tokens.json surfaceAlt.light, kept here rather than invented.
+    val surfaceAlt = if (dark) colorResource(R.color.nj_surface_alt) else Color(0xFFF1F0EC)
+
+    val scheme = if (dark) {
+        darkColorScheme(
+            primary = accentColour,
+            onPrimary = Color(SignatureTheme.onAccent(accent)),
+            secondary = colorResource(R.color.nj_accent_alt),
+            onSecondary = Color(0xFF101820),
+            tertiary = colorResource(R.color.nj_accent_deep),
+            background = background,
+            onBackground = onSurface,
+            surface = surface,
+            onSurface = onSurface,
+            surfaceVariant = surfaceAlt,
+            onSurfaceVariant = muted,
+            outline = hairline,
+            error = colorResource(R.color.nj_danger),
+            onError = Color.White,
+        )
+    } else {
+        lightColorScheme(
+            primary = accentColour,
+            onPrimary = Color(SignatureTheme.onAccent(accent)),
+            secondary = colorResource(R.color.nj_accent_alt),
+            onSecondary = Color(0xFF101820),
+            tertiary = colorResource(R.color.nj_accent_deep),
+            background = background,
+            onBackground = onSurface,
+            surface = surface,
+            onSurface = onSurface,
+            surfaceVariant = surfaceAlt,
+            onSurfaceVariant = muted,
+            outline = hairline,
+            error = colorResource(R.color.nj_danger),
+            onError = Color.White,
+        )
+    }
+
+    MaterialTheme(colorScheme = scheme, typography = NijatvaTypography, shapes = NijatvaShapes, content = content)
 }
 
-/** Accent the user picked in the signature Appearance screen, if they picked one. */
-fun accentColor(context: android.content.Context): Color =
-    Color(com.nijatva.signature.SignatureTheme.accent(context))
+/** Type scale straight from nijatva-design tokens/tokens.json. */
+private val NijatvaTypography = Typography(
+    displayLarge = TextStyle(fontSize = 56.sp, lineHeight = 60.sp, fontWeight = FontWeight.Light),
+    headlineLarge = TextStyle(fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Normal),
+    titleLarge = TextStyle(fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.Medium),
+    bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Normal),
+    bodyMedium = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Normal),
+    bodySmall = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Normal),
+    labelLarge = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
+)
+
+/** Radius scale from the same file: 12 rows and cards, 16 sheets, 20 hero. */
+private val NijatvaShapes = Shapes(
+    extraSmall = RoundedCornerShape(12.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(20.dp),
+    extraLarge = RoundedCornerShape(24.dp),
+)

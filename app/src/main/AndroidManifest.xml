@@ -2,15 +2,25 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!--
-      Zero permissions by default. Add only what this app's class allows
-      (SECURITY-POLICY.md 2.4). tools/check-permissions.py fails the build for anything
-      outside the allow-list, and njqa fails the APK for anything on the NEVER list.
-
-
+      Zero permissions, deliberately. A launcher needs to see which apps can be opened,
+      and package visibility gives exactly that one answer without QUERY_ALL_PACKAGES:
+      the two <queries> intents below cover launcher entries and the home role.
       utility class: storage goes through SAF, so no storage permission is needed.
       Never INTERNET, location or contacts.
-
     -->
+
+    <queries>
+        <!-- Which activities can be opened: the app grid, and nothing else about them. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <!-- Which app currently holds the home role, so the banner knows when to go. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
+    </queries>
 
     <application
         android:allowBackup="false"
@@ -20,14 +30,27 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Nijatva">
 
+        <!--
+          One activity, two ways in: HOME makes it the home app, LAUNCHER keeps it in
+          the app drawer so it can be opened before it holds the role.
+          singleTask + stateNotNeeded is what a home app wants: pressing Home returns to
+          this instance instead of building another one.
+        -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
+            android:launchMode="singleTask"
+            android:stateNotNeeded="true"
+            android:clearTaskOnLaunch="true"
+            android:excludeFromRecents="true"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|density|uiMode"
             android:label="@string/app_name">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
     </application>

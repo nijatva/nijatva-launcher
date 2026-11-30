@@ -8,6 +8,35 @@ the device. App class: **utility**. UI: **compose**.
 Generated from [nijatva-templates](https://github.com/nijatva/nijatva-templates) — see
 `docs/OWNERSHIP.md` for which files are the template's and which are yours.
 
+## What it does
+
+A home screen, and only that. It answers the `HOME` intent, so Android offers it as the
+default home app; the same activity stays in the app drawer so it can be opened before it
+holds the role.
+
+| Part | Behaviour |
+|---|---|
+| Grid | every launchable activity, A–Z, 3–6 columns, set in Settings |
+| Search | filters by label and package as you type, from the field at the top |
+| Dock | up to any number of pinned apps, in the order you pinned them |
+| Long press | Open · Pin to dock / Remove · Hide from grid · App info |
+| Hidden apps | stay installed; they leave the grid and can be brought back in Settings |
+| Appearance | the suite's shared Appearance screen: four surfaces, three accents |
+| Developer | the suite's shared Developer screen |
+
+What it deliberately does not have: no wallpaper picker, no widgets, no icon packs, no
+gestures, no per-app shortcuts, no suggestions row, no "smart" folder. Every one of those
+means reading more about other apps than a launcher needs to.
+
+## Permissions
+
+None. The app declares no `uses-permission` at all.
+
+Seeing which apps exist is done with package visibility, not `QUERY_ALL_PACKAGES`: the
+manifest asks for exactly two intents (`MAIN`/`LAUNCHER` and `MAIN`/`HOME`), so the app
+learns which activities can be opened and which package currently holds the home role —
+and nothing else about anything installed.
+
 ## Build
 
 ```bash
@@ -39,3 +68,4 @@ KEYSTORE_PASSWORD=… KEY_PASSWORD=… ./gradlew :app:assembleRelease
 - [ ] register the app in `nijatva-suite/docs/APP-REGISTRY.json` (reviewed PR, manual)
 - [ ] index the release (`nijatva-suite`, regenerates `index-v1.json`)
 - [ ] install from the index URL on a phone, then update over the previous version
+- [ ] pin `signing_cert_sha256` — until it is set, `release` refuses to publish

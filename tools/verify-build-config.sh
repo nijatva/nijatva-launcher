@@ -10,7 +10,7 @@ grep -qE '^\s*isMinifyEnabled\s*=\s*true' app/build.gradle.kts \
   || note "isMinifyEnabled is not true — RELEASE-POLICY.md 3.3 requires a minified release"
 
 if grep -qE 'applicationIdSuffix' app/build.gradle.kts && \
-   awk '/release \{/,/^\s*\}/' app/build.gradle.kts | grep -q applicationIdSuffix; then
+   awk '/release \{/,/^[[:space:]]*\}/' app/build.gradle.kts | grep -q applicationIdSuffix; then
   note "applicationIdSuffix is set inside the release block — debug only (RELEASE-POLICY.md 3.4)"
 fi
 
