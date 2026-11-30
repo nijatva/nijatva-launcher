@@ -94,3 +94,4 @@ KEYSTORE_PASSWORD=… KEY_PASSWORD=… ./gradlew :app:assembleRelease
 - [ ] register the app in `nijatva-suite/docs/APP-REGISTRY.json` (reviewed PR, manual)
 - [ ] index the release (`nijatva-suite`, regenerates `index-v1.json`)
 - [ ] install from the index URL on a phone, then update over the previous version
+   Build tested from CI.
