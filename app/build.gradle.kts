@@ -3,8 +3,6 @@ plugins {
     id("org.jetbrains.kotlin.android")
 
     id("org.jetbrains.kotlin.plugin.compose")
-
-    id("in.nijatva.no-gms-check") version "0.1.0"
 }
 
 android {
