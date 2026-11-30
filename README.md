@@ -16,26 +16,38 @@ holds the role.
 
 | Part | Behaviour |
 |---|---|
-| Grid | every launchable activity, A–Z, 3–6 columns, set in Settings |
-| Search | filters by label and package as you type, from the field at the top |
-| Dock | up to any number of pinned apps, in the order you pinned them |
-| Long press | Open · Pin to dock / Remove · Hide from grid · App info |
+| Clock | time and date at the top, refreshed in place |
+| Search | its own screen: installed apps, the suite's apps grouped first, optional web search |
+| Home grid | the apps you added, 3–6 columns; shows everything until you add the first one |
+| Dock | up to five apps, in the order you added them |
+| App drawer | every app, alphabetical, with an **All / Nijatva** filter |
+| Widgets | real `AppWidgetHost` widgets, added from Settings |
+| Shortcuts | each app's own published shortcuts, at the top of its long-press menu |
+| Long press | Open · shortcuts · add to home · add to dock · hide · app info |
 | Hidden apps | stay installed; they leave the grid and can be brought back in Settings |
 | Appearance | the suite's shared Appearance screen: four surfaces, three accents |
-| Developer | the suite's shared Developer screen |
+| Backup | export and import the setup as one JSON file, through the system file picker |
 
-What it deliberately does not have: no wallpaper picker, no widgets, no icon packs, no
-gestures, no per-app shortcuts, no suggestions row, no "smart" folder. Every one of those
-means reading more about other apps than a launcher needs to.
+Gestures: swipe up for the drawer, swipe down for search. Both also have a tap target —
+the "All apps" bar and the search field — because a gesture that exists only as a gesture
+is one half the users never find.
+
+What it deliberately does not have: no wallpaper picker, no folders, no drag-and-drop
+reordering, no icon packs, no configurable gestures, no notification dots, no usage-based
+sorting. The last two need a notification listener or usage access, and this app holds no
+permissions at all.
 
 ## Permissions
 
 None. The app declares no `uses-permission` at all.
 
 Seeing which apps exist is done with package visibility, not `QUERY_ALL_PACKAGES`: the
-manifest asks for exactly two intents (`MAIN`/`LAUNCHER` and `MAIN`/`HOME`), so the app
-learns which activities can be opened and which package currently holds the home role —
-and nothing else about anything installed.
+manifest asks for three intents — `MAIN`/`LAUNCHER`, `MAIN`/`HOME` and
+`APPWIDGET_UPDATE` — so the app learns which activities can be opened, which package holds
+the home role, and which apps publish a widget. Nothing else about anything installed.
+
+Widget hosting needs no permission. Binding one goes through the system's own
+`ACTION_APPWIDGET_BIND` dialog, so the user grants each widget individually.
 
 ## Build
 
@@ -65,7 +77,9 @@ KEYSTORE_PASSWORD=… KEY_PASSWORD=… ./gradlew :app:assembleRelease
 
 ## Not done yet
 
+- [ ] pin `signing_cert_sha256` — until it is set, `release` refuses to publish
+- [ ] folders, drag-and-drop reordering and multiple home pages
+- [ ] icon packs, icon shapes, wallpaper support
 - [ ] register the app in `nijatva-suite/docs/APP-REGISTRY.json` (reviewed PR, manual)
 - [ ] index the release (`nijatva-suite`, regenerates `index-v1.json`)
 - [ ] install from the index URL on a phone, then update over the previous version
-- [ ] pin `signing_cert_sha256` — until it is set, `release` refuses to publish

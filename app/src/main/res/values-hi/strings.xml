@@ -24,13 +24,52 @@
     <string name="launcher_set_home_note">Nijatva Launcher अभी आपका होम ऐप नहीं है।</string>
     <string name="launcher_choose_home">चुनें</string>
     <string name="launcher_dock_hint">यहाँ पिन करने के लिए किसी ऐप को दबाकर रखें</string>
+    <string name="launcher_pin_hint">होम स्क्रीन पर पिन करने के लिए किसी भी ऐप को दबाकर रखें</string>
     <string name="launcher_cannot_open">%1$s नहीं खुला।</string>
+    <string name="launcher_all_apps">सभी ऐप (%1$d)</string>
 
+    <string name="drawer_title">सभी ऐप (%1$d)</string>
+    <string name="drawer_all">सभी (%1$d)</string>
+    <string name="drawer_nijatva">Nijatva (%1$d)</string>
+
+    <string name="search_hint_idle">ऐप खोजने के लिए लिखें</string>
+    <string name="search_group_nijatva">Nijatva ऐप</string>
+    <string name="search_group_apps">ऐप</string>
+    <string name="search_web">“%1$s” वेब पर खोजें</string>
+
+    <string name="action_shortcuts">शॉर्टकट</string>
     <string name="action_open">खोलें</string>
-    <string name="action_pin">डॉक में पिन करें</string>
-    <string name="action_unpin">डॉक से हटाएँ</string>
+    <string name="action_pin_home">होम स्क्रीन पर जोड़ें</string>
+    <string name="action_unpin_home">होम स्क्रीन से हटाएँ</string>
+    <string name="action_pin_dock">डॉक में जोड़ें</string>
+    <string name="action_unpin_dock">डॉक से हटाएँ</string>
+    <string name="dock_full">डॉक में %1$d ऐप रह सकते हैं</string>
     <string name="action_hide">ग्रिड से छिपाएँ</string>
     <string name="action_app_info">ऐप जानकारी</string>
+
+    <string name="settings_widgets">विजेट</string>
+    <string name="widget_add">विजेट जोड़ें</string>
+    <string name="widget_add_note">इस डिवाइस पर लगे किसी ऐप से</string>
+    <string name="widget_row">विजेट %1$d</string>
+    <string name="widget_remove">हटाएँ</string>
+    <string name="widget_picker_title">विजेट चुनें</string>
+    <string name="widget_picker_empty">इस डिवाइस का कोई ऐप विजेट नहीं देता।</string>
+    <string name="widget_unavailable">इस विजेट का ऐप अब नहीं है।</string>
+
+    <string name="settings_search">खोज</string>
+    <string name="settings_web_search">वेब खोज</string>
+    <string name="settings_web_search_note">एक पंक्ति जोड़ता है जो आपका ब्राउज़र खोलती है। डिफ़ॉल्ट रूप से बंद।</string>
+
+    <string name="settings_backup">बैकअप</string>
+    <string name="settings_backup_note">एक JSON फ़ाइल: पिन किए ऐप, छिपे ऐप, ग्रिड और खोज का चुनाव।</string>
+    <string name="backup_export">सेटिंग्स निर्यात करें</string>
+    <string name="backup_export_note">बैकअप फ़ाइल सहेजें</string>
+    <string name="backup_import">सेटिंग्स आयात करें</string>
+    <string name="backup_import_note">बैकअप फ़ाइल से यह सेटअप बदलें</string>
+    <string name="backup_saved">बैकअप सहेजा गया</string>
+    <string name="backup_failed">वह फ़ाइल लिखी नहीं जा सकी</string>
+    <string name="backup_restored">सेटिंग्स बहाल हो गईं</string>
+    <string name="backup_invalid">यह Nijatva Launcher का बैकअप नहीं है</string>
 
     <string name="settings_title">सेटिंग्स</string>
     <string name="settings_home_section">होम स्क्रीन</string>

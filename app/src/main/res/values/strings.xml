@@ -25,14 +25,58 @@
     <string name="launcher_set_home_note">Nijatva Launcher is not your home app yet.</string>
     <string name="launcher_choose_home">Choose</string>
     <string name="launcher_dock_hint">Long-press an app to pin it here</string>
+    <string name="launcher_pin_hint">Long-press any app to pin it to your home screen</string>
     <string name="launcher_cannot_open">%1$s would not open.</string>
+    <string name="launcher_all_apps">All apps (%1$d)</string>
+
+    <!-- App drawer -->
+    <string name="drawer_title">All apps (%1$d)</string>
+    <string name="drawer_all">All (%1$d)</string>
+    <string name="drawer_nijatva">Nijatva (%1$d)</string>
+
+    <!-- Search -->
+    <string name="search_hint_idle">Type to search apps</string>
+    <string name="search_group_nijatva">Nijatva apps</string>
+    <string name="search_group_apps">Apps</string>
+    <string name="search_web">Search the web for “%1$s”</string>
 
     <!-- Long-press actions -->
+    <string name="action_shortcuts">Shortcuts</string>
     <string name="action_open">Open</string>
-    <string name="action_pin">Pin to dock</string>
-    <string name="action_unpin">Remove from dock</string>
+    <string name="action_pin_home">Add to home screen</string>
+    <string name="action_unpin_home">Remove from home screen</string>
+    <string name="action_pin_dock">Add to dock</string>
+    <string name="action_unpin_dock">Remove from dock</string>
+    <string name="dock_full">The dock holds %1$d apps</string>
     <string name="action_hide">Hide from grid</string>
     <string name="action_app_info">App info</string>
+
+    <!-- Widgets -->
+    <string name="settings_widgets">Widgets</string>
+    <string name="widget_add">Add a widget</string>
+    <string name="widget_add_note">From an app installed on this device</string>
+    <string name="widget_row">Widget %1$d</string>
+    <string name="widget_remove">Remove</string>
+    <string name="widget_picker_title">Choose a widget</string>
+    <string name="widget_picker_empty">No app on this device offers a widget.</string>
+    <string name="widget_unavailable">This widget\'s app is gone.</string>
+
+    <!-- Search settings -->
+    <string name="settings_search">Search</string>
+    <string name="settings_web_search">Web search</string>
+    <string name="settings_web_search_note">Adds one row that opens your browser. Off by default.</string>
+
+    <!-- Backup -->
+    <string name="settings_backup">Backup</string>
+    <string name="settings_backup_note">One JSON file: pinned apps, hidden apps, grid and search choice.</string>
+    <string name="backup_export">Export settings</string>
+    <string name="backup_export_note">Save a backup file</string>
+    <string name="backup_import">Import settings</string>
+    <string name="backup_import_note">Replace this setup from a backup file</string>
+    <string name="backup_saved">Backup saved</string>
+    <string name="backup_failed">Could not write that file</string>
+    <string name="backup_restored">Settings restored</string>
+    <string name="backup_invalid">That is not a Nijatva Launcher backup</string>
 
     <!-- Settings -->
     <string name="settings_title">Settings</string>

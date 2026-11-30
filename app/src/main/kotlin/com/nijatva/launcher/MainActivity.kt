@@ -1,5 +1,6 @@
 package com.nijatva.launcher
 
+import android.appwidget.AppWidgetHost
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -25,32 +26,43 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import com.nijatva.launcher.data.LauncherState
+import com.nijatva.launcher.ui.AppDrawer
 import com.nijatva.launcher.ui.HomeScreen
 import com.nijatva.launcher.ui.NijatvaTheme
+import com.nijatva.launcher.ui.SearchScreen
 import com.nijatva.launcher.ui.SettingsScreen
 import com.nijatva.signature.SignatureTheme
 
 private const val SCREEN_HOME = 0
-private const val SCREEN_SETTINGS = 1
+private const val SCREEN_DRAWER = 1
+private const val SCREEN_SEARCH = 2
+private const val SCREEN_SETTINGS = 3
+
+/** Any stable int will do; it only has to stay the same across restarts. */
+private const val WIDGET_HOST_ID = 1024
 
 /**
  * The home activity. It answers the HOME intent, so the system offers it as the default
  * home app; it also stays launchable from the app drawer.
  *
- * Everything lives in one activity: a launcher that spawns a second task when you open
- * its settings is a launcher that loses your place when you press Home.
+ * Every screen lives in this one activity: a launcher that spawns a second task when you
+ * open its settings is a launcher that loses your place when you press Home.
  */
 class MainActivity : ComponentActivity() {
+
+    private lateinit var widgetHost: AppWidgetHost
 
     /** Bumped on every resume so the theme and the home-role check re-read the system. */
     private val epoch = mutableIntStateOf(0)
 
-    /** Bumped on every HOME press while already running, so the settings screen closes. */
+    /** Bumped on every HOME press while already running, so any screen returns home. */
     private val homeRequests = mutableIntStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        widgetHost = AppWidgetHost(this, WIDGET_HOST_ID)
         val activity = this
+
         setContent {
             val context = LocalContext.current
             val state = remember { LauncherState(context.applicationContext) }
@@ -72,19 +84,34 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background,
                 ) {
-                    if (screen == SCREEN_SETTINGS) {
-                        SettingsScreen(
+                    when (screen) {
+                        SCREEN_DRAWER -> AppDrawer(
                             state = state,
+                            onBack = { screen = SCREEN_HOME },
+                            onOpenSearch = { screen = SCREEN_SEARCH },
+                        )
+
+                        SCREEN_SEARCH -> SearchScreen(
+                            state = state,
+                            onBack = { screen = SCREEN_HOME },
+                        )
+
+                        SCREEN_SETTINGS -> SettingsScreen(
+                            state = state,
+                            widgetHost = widgetHost,
                             isDefaultHome = isDefaultHome,
                             onOpenHomeSettings = { context.startActivity(state.homeSettingsIntent()) },
                             onBack = { screen = SCREEN_HOME },
                         )
-                    } else {
-                        HomeScreen(
+
+                        else -> HomeScreen(
                             state = state,
+                            widgetHost = widgetHost,
                             isDefaultHome = isDefaultHome,
                             onOpenHomeSettings = { context.startActivity(state.homeSettingsIntent()) },
                             onOpenSettings = { screen = SCREEN_SETTINGS },
+                            onOpenDrawer = { screen = SCREEN_DRAWER },
+                            onOpenSearch = { screen = SCREEN_SEARCH },
                         )
                     }
                 }
@@ -96,6 +123,16 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         SignatureTheme.applyTo(this)
         epoch.intValue++
+    }
+
+    override fun onStart() {
+        super.onStart()
+        widgetHost.startListening()
+    }
+
+    override fun onStop() {
+        widgetHost.stopListening()
+        super.onStop()
     }
 
     override fun onNewIntent(intent: Intent) {
