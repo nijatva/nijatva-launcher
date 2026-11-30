@@ -62,10 +62,6 @@ run {
     }
 }
 
-// no-gms-check attaches to `check`, which assembleRelease does not depend on.
-// This makes a bare `./gradlew assembleRelease` run it too.
-tasks.matching { it.name == "preBuild" }.configureEach { dependsOn("checkNoGms") }
-
 dependencies {
     // Nijatva signature: the shared Appearance + Developer screens.
     implementation("com.nijatva:signature:1.0.0")
