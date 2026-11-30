@@ -59,7 +59,7 @@ single-list shape. 23 tests, plain JVM, no device:
 ```bash
 ./gradlew :app:testDebugUnitTest
 ```
-
+test
 ## Build
 
 ```bash
