@@ -11,15 +11,15 @@ import org.json.JSONObject
 /**
  * What the user changed, in one SharedPreferences file.
  *
- * Two ordered lists, because they are two different things: [favourites] is the home
- * grid, [dock] is the row that never scrolls. Both keep insertion order, so the order the
- * user built survives a restart. [hidden] is a Set, because order means nothing there.
+ * [layout] is the home screen itself — pages, folders, order. [dock] is the row that never
+ * scrolls, and stays a plain ordered list because a dock is not a page. Both keep insertion
+ * order, so the arrangement the user built survives a restart and an app update.
  */
 class LauncherPrefs(context: Context) {
 
     private val prefs = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
-    var favourites by mutableStateOf(readList(KEY_FAVOURITES))
+    var layout by mutableStateOf(loadLayout())
         private set
 
     var dock by mutableStateOf(readList(KEY_DOCK))
@@ -35,7 +35,24 @@ class LauncherPrefs(context: Context) {
     var webSearch by mutableStateOf(prefs.getBoolean(KEY_WEB_SEARCH, false))
         private set
 
-    fun isFavourite(key: String): Boolean = key in favourites
+    // ---------------------------------------------------------------- home layout
+
+    /** Every layout change goes through here, so nothing half-applied is ever stored. */
+    fun updateLayout(next: HomeLayout) {
+        layout = next.normalised()
+        prefs.edit().putString(KEY_LAYOUT, layout.toJson().toString()).apply()
+    }
+
+    fun isOnHome(key: String): Boolean = layout.contains(key)
+
+    fun addToHome(key: String, pageIndex: Int = 0) {
+        if (layout.contains(key)) return
+        updateLayout(layout.withAppAdded(pageIndex.coerceIn(0, layout.pages.size - 1), key))
+    }
+
+    fun removeFromHome(key: String) = updateLayout(layout.withItemRemoved(key))
+
+    // ---------------------------------------------------------------- dock, hidden, settings
 
     fun isInDock(key: String): Boolean = key in dock
 
@@ -51,11 +68,6 @@ class LauncherPrefs(context: Context) {
         }
         prefs.edit().putString(KEY_DOCK, dock.joinToString(SEPARATOR)).apply()
         return true
-    }
-
-    fun toggleFavourite(key: String) {
-        favourites = if (key in favourites) favourites - key else favourites + key
-        prefs.edit().putString(KEY_FAVOURITES, favourites.joinToString(SEPARATOR)).apply()
     }
 
     fun toggleHidden(key: String) {
@@ -79,10 +91,12 @@ class LauncherPrefs(context: Context) {
         prefs.edit().putBoolean(KEY_WEB_SEARCH, enabled).apply()
     }
 
+    // ---------------------------------------------------------------- backup
+
     /** The whole of the user's setup, as JSON, for the backup file. */
     fun toJson(): String = JSONObject()
         .put("schema", SCHEMA)
-        .put("favourites", JSONArray(favourites))
+        .put("layout", layout.toJson())
         .put("dock", JSONArray(dock))
         .put("hidden", JSONArray(hidden.toList()))
         .put("columns", columns)
@@ -93,9 +107,8 @@ class LauncherPrefs(context: Context) {
      * Replaces the setup from a backup file.
      *
      * Returns false and changes nothing when the file is not one of ours: a restore that
-     * half-applies a broken file is worse than one that refuses it. A schema 1 file — the
-     * first release, where the home grid and the dock shared one list — is read with that
-     * list as the favourites and an empty dock.
+     * half-applies a broken file is worse than one that refuses it. Older files are read
+     * with their single list of apps as page one.
      */
     fun restore(json: String): Boolean {
         val root = try {
@@ -104,33 +117,54 @@ class LauncherPrefs(context: Context) {
             return false
         }
         val schema = root.optInt("schema", -1)
-        val newFavourites = when (schema) {
-            SCHEMA -> root.optJSONArray("favourites").toStringList() ?: return false
-            1 -> root.optJSONArray("pinned").toStringList() ?: return false
+        val nextLayout = when (schema) {
+            SCHEMA -> HomeLayout.fromJson(root.optJSONObject("layout")) ?: return false
+            2 -> HomeLayout.fromKeys(root.optJSONArray("favourites").toStringList() ?: return false)
+            1 -> HomeLayout.fromKeys(root.optJSONArray("pinned").toStringList() ?: return false)
             else -> return false
         }
-        val newDock = if (schema == SCHEMA) {
+        val nextDock = if (schema >= 2) {
             root.optJSONArray("dock").toStringList() ?: return false
         } else {
             emptyList()
         }
-        val newHidden = root.optJSONArray("hidden").toStringList() ?: return false
-        val newColumns = root.optInt("columns", DEFAULT_COLUMNS).coerceIn(MIN_COLUMNS, MAX_COLUMNS)
-        val newWebSearch = root.optBoolean("webSearch", false)
+        val nextHidden = root.optJSONArray("hidden").toStringList() ?: return false
+        val nextColumns = root.optInt("columns", DEFAULT_COLUMNS).coerceIn(MIN_COLUMNS, MAX_COLUMNS)
+        val nextWebSearch = root.optBoolean("webSearch", false)
 
-        favourites = newFavourites
-        dock = newDock.take(DOCK_MAX)
-        hidden = newHidden.toSet()
-        columns = newColumns
-        webSearch = newWebSearch
+        layout = nextLayout.normalised()
+        dock = nextDock.take(DOCK_MAX)
+        hidden = nextHidden.toSet()
+        columns = nextColumns
+        webSearch = nextWebSearch
         prefs.edit()
-            .putString(KEY_FAVOURITES, favourites.joinToString(SEPARATOR))
+            .putString(KEY_LAYOUT, layout.toJson().toString())
             .putString(KEY_DOCK, dock.joinToString(SEPARATOR))
             .putStringSet(KEY_HIDDEN, hidden)
             .putInt(KEY_COLUMNS, columns)
             .putBoolean(KEY_WEB_SEARCH, webSearch)
             .apply()
         return true
+    }
+
+    // ---------------------------------------------------------------- storage
+
+    /**
+     * Reads the stored layout, or builds one from the single list that versions 0.1 and
+     * 0.2 stored. Nothing is dropped on the way in: an app that was on the old grid is on
+     * page one of the new one.
+     */
+    private fun loadLayout(): HomeLayout {
+        prefs.getString(KEY_LAYOUT, null)?.let { stored ->
+            val parsed = try {
+                HomeLayout.fromJson(JSONObject(stored))
+            } catch (invalid: org.json.JSONException) {
+                null
+            }
+            if (parsed != null) return parsed.normalised()
+        }
+        val legacy = readList(KEY_LEGACY_FAVOURITES)
+        return HomeLayout.fromKeys(legacy).normalised()
     }
 
     private fun JSONArray?.toStringList(): List<String>? {
@@ -151,7 +185,8 @@ class LauncherPrefs(context: Context) {
 
     companion object {
         private const val FILE = "nijatva_launcher"
-        private const val KEY_FAVOURITES = "favourites"
+        private const val KEY_LAYOUT = "layout"
+        private const val KEY_LEGACY_FAVOURITES = "favourites"
         private const val KEY_DOCK = "dock"
         private const val KEY_HIDDEN = "hidden"
         private const val KEY_COLUMNS = "columns"
@@ -159,7 +194,7 @@ class LauncherPrefs(context: Context) {
         private const val SEPARATOR = "\n"
 
         /** Bumped only when the shape changes; a restore of a newer file is refused. */
-        const val SCHEMA = 2
+        const val SCHEMA = 3
 
         const val DEFAULT_COLUMNS = 4
         const val MIN_COLUMNS = 3

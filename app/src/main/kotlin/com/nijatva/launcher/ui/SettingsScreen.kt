@@ -158,6 +158,32 @@ fun SettingsScreen(
                 modifier = Modifier.padding(top = 6.dp),
             )
 
+            // ---- pages
+            Spacer(modifier = Modifier.height(20.dp))
+            SectionHeader(text = stringResource(R.string.settings_pages))
+            Text(
+                text = stringResource(R.string.settings_pages_note, state.prefs.layout.pages.size),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = {
+                    state.prefs.updateLayout(state.prefs.layout.withPageAdded())
+                }) {
+                    Text(text = stringResource(R.string.page_add))
+                }
+                TextButton(
+                    onClick = {
+                        val layout = state.prefs.layout
+                        state.prefs.updateLayout(layout.withPageRemoved(layout.pages.size - 1))
+                    },
+                    enabled = state.prefs.layout.pages.size > 1,
+                ) {
+                    Text(text = stringResource(R.string.page_remove))
+                }
+            }
+
             // ---- hidden apps
             Spacer(modifier = Modifier.height(20.dp))
             SectionHeader(text = stringResource(R.string.settings_hidden))

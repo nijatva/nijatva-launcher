@@ -2,15 +2,34 @@
 
 One entry per decision that a template update will not make for you. Newest first.
 
-## 2026-11-30 — Phase 2–4 of the launcher brief
+## 2026-11-30 — Phase 2: pages, folders, drag
+
+- **The home layout is a model, not a list.** `HomeLayout` holds pages of `HomeItem`s and
+  the folders they point at. Every change returns a new layout, so persisting is one JSON
+  string and restoring is exact rather than best-effort.
+- **`HomeLayout` has no Android imports.** That is what lets `HomeLayoutTest` run on a plain
+  JVM: 23 tests over pages, folders, moves, invariants, the JSON round trip and the schema 1
+  and 2 migrations. Run them with `./gradlew :app:testDebugUnitTest`.
+- **Uninstalled and hidden apps are filtered at read time**, not deleted from the layout.
+  Uninstalling an app hides its tile; reinstalling it brings the tile back where it was.
+- **Drag reorders one slot at a time.** The gesture hit-tests `LazyGridState.layoutInfo` and
+  calls `withItemMoved` per neighbour, so the layout stays consistent even if the finger
+  leaves the screen mid-gesture. A long press that never moves opens the action sheet
+  instead, which is also the only route for a screen reader.
+- **Folders are dropped when empty** by `normalised()`, so a folder cannot leave a dead tile
+  behind. Deleting a folder returns its apps to the page rather than deleting them.
+- **A fresh install shows every app on page one** until the first app is added, so the home
+  screen is never blank and the first run behaves like 0.1.
+- **Pages are added from the dots row or Settings**; removing the last page is refused.
+- **Version 0.2.0 (versionCode 2).** The backup schema moved to 3; files written by 1 and 2
+  still restore.
+
+## 2026-11-30 — Phase 3–4: drawer, search, shortcuts, widgets, backup
 
 - **Drawer, search and settings are screens in one activity**, not activities. A launcher
   that opens a second task for its own settings loses the user's place on Home.
-- **Favourites and the dock are two lists** (schema 2). The first release used one list for
-  both, which would draw the same app twice on one screen. A schema 1 backup still
-  restores: its single list becomes the favourites, the dock starts empty.
-- **The home grid falls back to every app until the first favourite is added**, so a fresh
-  install is never a blank screen.
+- **The dock is its own ordered list**, separate from the home pages. The first release used
+  one list for both, which would draw the same app twice on one screen.
 - **Nijatva apps are found by package prefix** (`com.nijatva.`, `in.nijatva.`), never by a
   list. `nijatva-core/tools/apps.json` names repos that do not exist and misses ones that
   do, so a hardcoded catalogue would be wrong in both directions.

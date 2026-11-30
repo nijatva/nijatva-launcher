@@ -43,11 +43,28 @@
     <!-- Long-press actions -->
     <string name="action_shortcuts">Shortcuts</string>
     <string name="action_open">Open</string>
-    <string name="action_pin_home">Add to home screen</string>
-    <string name="action_unpin_home">Remove from home screen</string>
+    <string name="action_add_home">Add to home screen</string>
+    <string name="action_remove_home">Remove from home screen</string>
+    <string name="action_move_to_page">Move to page %1$d</string>
+    <string name="action_new_folder">New folder with this app</string>
     <string name="action_pin_dock">Add to dock</string>
     <string name="action_unpin_dock">Remove from dock</string>
     <string name="dock_full">The dock holds %1$d apps</string>
+
+    <!-- Folders and pages -->
+    <string name="folder_default">Folder</string>
+    <string name="folder_count">%1$d apps</string>
+    <string name="folder_rename">Rename folder</string>
+    <string name="folder_delete">Delete folder</string>
+    <string name="folder_name">Folder name</string>
+    <string name="folder_add_apps">Add apps</string>
+    <string name="folder_add_empty">Every app is already in this folder.</string>
+    <string name="folder_remove_app">Remove %1$s from folder</string>
+    <string name="page_add">Add a page</string>
+    <string name="page_remove">Remove last page</string>
+    <string name="settings_pages">Home pages</string>
+    <string name="settings_pages_note">%1$d pages. Swipe left and right on the home screen.</string>
+    <string name="page_empty">This page is empty. Add apps from All apps.</string>
     <string name="action_hide">Hide from grid</string>
     <string name="action_app_info">App info</string>
 

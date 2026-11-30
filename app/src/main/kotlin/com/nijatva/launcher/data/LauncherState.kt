@@ -31,25 +31,18 @@ class LauncherState(context: Context) {
         loaded = true
     }
 
-    /** Apps the grid and the drawer show: installed, and not hidden. */
+    // ---------------------------------------------------------------- apps
+
+    /** Apps the drawer and the search screen show: installed, and not hidden. */
     fun visibleApps(): List<AppEntry> = apps.filter { !prefs.isHidden(it.key) }
 
     /** Only the suite's own apps. */
     fun nijatvaApps(): List<AppEntry> = visibleApps().filter { it.isNijatva }
 
-    /** The home grid: favourited, still installed, and not hidden. */
-    fun favouriteApps(): List<AppEntry> = resolve(prefs.favourites)
-
-    /** The dock row: docked, still installed, and not hidden. */
-    fun dockApps(): List<AppEntry> = resolve(prefs.dock)
-
-    private fun resolve(keys: List<String>): List<AppEntry> {
-        val byKey = apps.associateBy { it.key }
-        return keys.mapNotNull { byKey[it] }.filter { !prefs.isHidden(it.key) }
-    }
-
     /** Hidden apps that are still installed, for the settings list. */
     fun hiddenApps(): List<AppEntry> = apps.filter { prefs.isHidden(it.key) }
+
+    fun find(key: String): AppEntry? = apps.firstOrNull { it.key == key }
 
     fun search(query: String): List<AppEntry> {
         val needle = query.trim().lowercase()
@@ -57,7 +50,65 @@ class LauncherState(context: Context) {
         return visibleApps().filter { it.searchKey.contains(needle) }
     }
 
-    fun find(key: String): AppEntry? = apps.firstOrNull { it.key == key }
+    // ---------------------------------------------------------------- home screen
+
+    /**
+     * What a page shows, with anything uninstalled or hidden already gone, and each item
+     * paired with its index in the stored page so a move edits the right slot.
+     */
+    fun pageSlots(pageIndex: Int): List<Pair<Int, HomeItem>> {
+        val layout = prefs.layout
+        return layout.page(pageIndex).withIndex().mapNotNull { (index, item) ->
+            val visible = when (item) {
+                is HomeItem.App -> {
+                    val entry = find(item.key)
+                    entry != null && !prefs.isHidden(item.key)
+                }
+
+                is HomeItem.FolderRef -> folderApps(item.id).isNotEmpty()
+            }
+            if (visible) index to item else null
+        }
+    }
+
+    fun folder(id: String): Folder? = prefs.layout.folders[id]
+
+    /** The apps inside a folder, in order, skipping anything uninstalled or hidden. */
+    fun folderApps(id: String): List<AppEntry> {
+        val folder = prefs.layout.folders[id] ?: return emptyList()
+        return folder.items.mapNotNull { find(it) }.filter { !prefs.isHidden(it.key) }
+    }
+
+    /** The dock: docked, still installed, and not hidden. */
+    fun dockApps(): List<AppEntry> {
+        val byKey = apps.associateBy { it.key }
+        return prefs.dock.mapNotNull { byKey[it] }.filter { !prefs.isHidden(it.key) }
+    }
+
+    fun isOnHome(key: String): Boolean = prefs.layout.contains(key)
+
+    /** Moves an app that is already on the home screen to the end of another page. */
+    fun moveAppToPage(key: String, pageIndex: Int) {
+        val layout = prefs.layout
+        for ((page, items) in layout.pages.withIndex()) {
+            val index = items.indexOfFirst { it is HomeItem.App && it.key == key }
+            if (index >= 0) {
+                prefs.updateLayout(
+                    layout.withItemMoved(page, index, pageIndex, layout.page(pageIndex).size),
+                )
+                return
+            }
+        }
+    }
+
+    /** Wraps an app that is already on the home screen in a new folder. */
+    fun createFolderWith(key: String, name: String) {
+        val layout = prefs.layout
+        if (!layout.contains(key)) return
+        prefs.updateLayout(layout.withFolderCreated(name, listOf(key), 0))
+    }
+
+    // ---------------------------------------------------------------- system
 
     fun isDefaultHome(): Boolean = repository.isDefaultHome()
 

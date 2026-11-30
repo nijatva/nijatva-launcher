@@ -16,6 +16,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.FavoriteBorder
@@ -83,7 +85,8 @@ fun AppActionsSheet(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
-    val favourite = state.prefs.isFavourite(app.key)
+    val onHome = state.isOnHome(app.key)
+    val pageCount = state.prefs.layout.pages.size
     val docked = state.prefs.isInDock(app.key)
     var shortcuts by remember(app.key) { mutableStateOf<List<AppShortcut>>(emptyList()) }
 
@@ -151,12 +154,41 @@ fun AppActionsSheet(
                 onClick = { onDismiss(); onOpen() },
             )
             SheetAction(
-                icon = if (favourite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                icon = if (onHome) Icons.Default.Close else Icons.Default.Add,
                 label = stringResource(
-                    if (favourite) R.string.action_unpin_home else R.string.action_pin_home,
+                    if (onHome) R.string.action_remove_home else R.string.action_add_home,
                 ),
-                onClick = { state.prefs.toggleFavourite(app.key); onDismiss() },
+                onClick = {
+                    if (onHome) {
+                        state.prefs.removeFromHome(app.key)
+                    } else {
+                        state.prefs.addToHome(app.key, 0)
+                    }
+                    onDismiss()
+                },
             )
+            if (onHome && pageCount > 1) {
+                for (page in 0 until pageCount) {
+                    SheetAction(
+                        icon = Icons.Default.Home,
+                        label = stringResource(R.string.action_move_to_page, page + 1),
+                        onClick = {
+                            state.moveAppToPage(app.key, page)
+                            onDismiss()
+                        },
+                    )
+                }
+            }
+            if (onHome) {
+                SheetAction(
+                    icon = Icons.Default.Add,
+                    label = stringResource(R.string.action_new_folder),
+                    onClick = {
+                        state.createFolderWith(app.key, context.getString(R.string.folder_default))
+                        onDismiss()
+                    },
+                )
+            }
             SheetAction(
                 icon = Icons.Default.Home,
                 label = stringResource(if (docked) R.string.action_unpin_dock else R.string.action_pin_dock),

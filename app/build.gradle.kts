@@ -16,8 +16,8 @@ android {
         applicationId = "com.nijatva.launcher"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
         resourceConfigurations += listOf("en", "hi")
     }
 
@@ -82,5 +82,8 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     // The seven icons the launcher draws; the core set, not the 4 MB extended one.
     implementation("androidx.compose.material:material-icons-core")
+
+    // The home layout is plain Kotlin, so it is tested on the JVM without a device.
+    testImplementation("junit:junit:4.13.2")
 
 }

@@ -39,11 +39,27 @@
 
     <string name="action_shortcuts">शॉर्टकट</string>
     <string name="action_open">खोलें</string>
-    <string name="action_pin_home">होम स्क्रीन पर जोड़ें</string>
-    <string name="action_unpin_home">होम स्क्रीन से हटाएँ</string>
+    <string name="action_add_home">होम स्क्रीन पर जोड़ें</string>
+    <string name="action_remove_home">होम स्क्रीन से हटाएँ</string>
+    <string name="action_move_to_page">पेज %1$d पर ले जाएँ</string>
+    <string name="action_new_folder">इस ऐप से नया फ़ोल्डर</string>
     <string name="action_pin_dock">डॉक में जोड़ें</string>
     <string name="action_unpin_dock">डॉक से हटाएँ</string>
     <string name="dock_full">डॉक में %1$d ऐप रह सकते हैं</string>
+
+    <string name="folder_default">फ़ोल्डर</string>
+    <string name="folder_count">%1$d ऐप</string>
+    <string name="folder_rename">फ़ोल्डर का नाम बदलें</string>
+    <string name="folder_delete">फ़ोल्डर हटाएँ</string>
+    <string name="folder_name">फ़ोल्डर का नाम</string>
+    <string name="folder_add_apps">ऐप जोड़ें</string>
+    <string name="folder_add_empty">हर ऐप पहले से इस फ़ोल्डर में है।</string>
+    <string name="folder_remove_app">%1$s को फ़ोल्डर से हटाएँ</string>
+    <string name="page_add">पेज जोड़ें</string>
+    <string name="page_remove">आखिरी पेज हटाएँ</string>
+    <string name="settings_pages">होम पेज</string>
+    <string name="settings_pages_note">%1$d पेज। होम स्क्रीन पर बाएँ-दाएँ स्वाइप करें।</string>
+    <string name="page_empty">यह पेज खाली है। सभी ऐप से ऐप जोड़ें।</string>
     <string name="action_hide">ग्रिड से छिपाएँ</string>
     <string name="action_app_info">ऐप जानकारी</string>
 
