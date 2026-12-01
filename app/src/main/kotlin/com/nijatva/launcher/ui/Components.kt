@@ -87,6 +87,8 @@ fun AppTile(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
+    showLabel: Boolean = true,
+    iconSize: Dp = 52.dp,
 ) {
     Column(
         modifier = modifier
@@ -96,15 +98,17 @@ fun AppTile(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        AppIcon(entry = entry, size = 52.dp)
-        Text(
-            text = entry.label,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onBackground,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-        )
+        AppIcon(entry = entry, size = iconSize)
+        if (showLabel) {
+            Text(
+                text = entry.label,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }
 

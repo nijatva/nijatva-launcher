@@ -53,11 +53,7 @@ import kotlinx.coroutines.withContext
 
 /** Starts an app, and says so when the system refuses — never a silent no-op. */
 fun openApp(context: Context, state: LauncherState, entry: AppEntry) {
-    try {
-        context.startActivity(state.launchIntentFor(entry))
-    } catch (missing: ActivityNotFoundException) {
-        toastCannotOpen(context, entry)
-    } catch (denied: SecurityException) {
+    if (!state.launch(entry)) {
         toastCannotOpen(context, entry)
     }
 }

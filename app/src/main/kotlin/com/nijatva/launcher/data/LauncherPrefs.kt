@@ -35,6 +35,26 @@ class LauncherPrefs(context: Context) {
     var webSearch by mutableStateOf(prefs.getBoolean(KEY_WEB_SEARCH, false))
         private set
 
+    /** Rows of icons on a page; the grid is sized so exactly this many fit. */
+    var rows by mutableIntStateOf(prefs.getInt(KEY_ROWS, DEFAULT_ROWS).coerceIn(MIN_ROWS, MAX_ROWS))
+        private set
+
+    /** App names under the icons. Off is the "clean" look. */
+    var showLabels by mutableStateOf(prefs.getBoolean(KEY_SHOW_LABELS, true))
+        private set
+
+    /** True: home holds favourites and a separate drawer holds everything. False: one grid. */
+    var separateDrawer by mutableStateOf(prefs.getBoolean(KEY_SEPARATE_DRAWER, true))
+        private set
+
+    /** Folders drawn as a 2x2 tile whose icons are tappable without opening the folder. */
+    var enlargedFolders by mutableStateOf(prefs.getBoolean(KEY_ENLARGED_FOLDERS, true))
+        private set
+
+    /** Index into [TRANSITIONS]. */
+    var transition by mutableIntStateOf(prefs.getInt(KEY_TRANSITION, 0).coerceIn(0, TRANSITIONS.size - 1))
+        private set
+
     // ---------------------------------------------------------------- home layout
 
     /** Every layout change goes through here, so nothing half-applied is ever stored. */
@@ -91,6 +111,31 @@ class LauncherPrefs(context: Context) {
         prefs.edit().putBoolean(KEY_WEB_SEARCH, enabled).apply()
     }
 
+    fun setRowCount(value: Int) {
+        rows = value.coerceIn(MIN_ROWS, MAX_ROWS)
+        prefs.edit().putInt(KEY_ROWS, rows).apply()
+    }
+
+    fun setLabelsVisible(show: Boolean) {
+        showLabels = show
+        prefs.edit().putBoolean(KEY_SHOW_LABELS, show).apply()
+    }
+
+    fun setSeparateDrawerMode(separate: Boolean) {
+        separateDrawer = separate
+        prefs.edit().putBoolean(KEY_SEPARATE_DRAWER, separate).apply()
+    }
+
+    fun setLargeFolders(enlarged: Boolean) {
+        enlargedFolders = enlarged
+        prefs.edit().putBoolean(KEY_ENLARGED_FOLDERS, enlarged).apply()
+    }
+
+    fun setTransitionStyle(index: Int) {
+        transition = index.coerceIn(0, TRANSITIONS.size - 1)
+        prefs.edit().putInt(KEY_TRANSITION, transition).apply()
+    }
+
     // ---------------------------------------------------------------- backup
 
     /** The whole of the user's setup, as JSON, for the backup file. */
@@ -101,6 +146,11 @@ class LauncherPrefs(context: Context) {
         .put("hidden", JSONArray(hidden.toList()))
         .put("columns", columns)
         .put("webSearch", webSearch)
+        .put("rows", rows)
+        .put("showLabels", showLabels)
+        .put("separateDrawer", separateDrawer)
+        .put("enlargedFolders", enlargedFolders)
+        .put("transition", transition)
         .toString(2)
 
     /**
@@ -131,18 +181,33 @@ class LauncherPrefs(context: Context) {
         val nextHidden = root.optJSONArray("hidden").toStringList() ?: return false
         val nextColumns = root.optInt("columns", DEFAULT_COLUMNS).coerceIn(MIN_COLUMNS, MAX_COLUMNS)
         val nextWebSearch = root.optBoolean("webSearch", false)
+        val nextRows = root.optInt("rows", DEFAULT_ROWS).coerceIn(MIN_ROWS, MAX_ROWS)
+        val nextLabels = root.optBoolean("showLabels", true)
+        val nextDrawer = root.optBoolean("separateDrawer", true)
+        val nextEnlarged = root.optBoolean("enlargedFolders", true)
+        val nextTransition = root.optInt("transition", 0).coerceIn(0, TRANSITIONS.size - 1)
 
         layout = nextLayout.normalised()
         dock = nextDock.take(DOCK_MAX)
         hidden = nextHidden.toSet()
         columns = nextColumns
         webSearch = nextWebSearch
+        rows = nextRows
+        showLabels = nextLabels
+        separateDrawer = nextDrawer
+        enlargedFolders = nextEnlarged
+        transition = nextTransition
         prefs.edit()
             .putString(KEY_LAYOUT, layout.toJson().toString())
             .putString(KEY_DOCK, dock.joinToString(SEPARATOR))
             .putStringSet(KEY_HIDDEN, hidden)
             .putInt(KEY_COLUMNS, columns)
             .putBoolean(KEY_WEB_SEARCH, webSearch)
+            .putInt(KEY_ROWS, rows)
+            .putBoolean(KEY_SHOW_LABELS, showLabels)
+            .putBoolean(KEY_SEPARATE_DRAWER, separateDrawer)
+            .putBoolean(KEY_ENLARGED_FOLDERS, enlargedFolders)
+            .putInt(KEY_TRANSITION, transition)
             .apply()
         return true
     }
@@ -191,6 +256,11 @@ class LauncherPrefs(context: Context) {
         private const val KEY_HIDDEN = "hidden"
         private const val KEY_COLUMNS = "columns"
         private const val KEY_WEB_SEARCH = "webSearch"
+        private const val KEY_ROWS = "rows"
+        private const val KEY_SHOW_LABELS = "showLabels"
+        private const val KEY_SEPARATE_DRAWER = "separateDrawer"
+        private const val KEY_ENLARGED_FOLDERS = "enlargedFolders"
+        private const val KEY_TRANSITION = "transition"
         private const val SEPARATOR = "\n"
 
         /** Bumped only when the shape changes; a restore of a newer file is refused. */
@@ -199,6 +269,13 @@ class LauncherPrefs(context: Context) {
         const val DEFAULT_COLUMNS = 4
         const val MIN_COLUMNS = 3
         const val MAX_COLUMNS = 6
+
+        const val DEFAULT_ROWS = 5
+        const val MIN_ROWS = 4
+        const val MAX_ROWS = 7
+
+        /** Page transition names, in the order the settings screen shows them. */
+        val TRANSITIONS = listOf("Slide", "Fade", "Card", "Cube", "Flip", "Tilt")
 
         /** Five icons across a phone is the most that stays a dock and not a second grid. */
         const val DOCK_MAX = 5

@@ -103,4 +103,26 @@
     <string name="settings_appearance_note">थीम और एक्सेंट रंग</string>
     <string name="settings_developer">डेवलपर</string>
     <string name="settings_developer_note">किसने बनाया, और सूट</string>
+
+    <string name="settings_rows_note">हर पेज पर आइकन की पंक्तियाँ</string>
+    <string name="settings_rows">%1$d पंक्तियाँ</string>
+    <string name="settings_home_options">होम स्क्रीन</string>
+    <string name="settings_separate_drawer">अलग ऐप ड्रॉअर</string>
+    <string name="settings_separate_drawer_note">चालू: होम पेजों पर आपके ऐप और ड्रॉअर में सब कुछ। बंद: सब एक ही ग्रिड में।</string>
+    <string name="settings_labels">ऐप के नाम दिखाएँ</string>
+    <string name="settings_labels_note">साफ़ ग्रिड के लिए बंद करें</string>
+    <string name="settings_enlarged_folders">बड़े फ़ोल्डर</string>
+    <string name="settings_enlarged_folders_note">फ़ोल्डर दो कॉलम लेता है और उसके ऐप बिना खोले चल जाते हैं</string>
+    <string name="settings_effects">इफ़ेक्ट</string>
+    <string name="settings_transition_note">स्वाइप करने पर पेज बदलने का तरीका</string>
+
+    <string name="drawer_personal">निजी</string>
+    <string name="drawer_work">वर्क</string>
+
+    <string name="edit_mode">होम स्क्रीन संपादित करें</string>
+    <string name="edit_selected">चुना गया</string>
+    <string name="edit_count">%1$d चुने गए</string>
+    <string name="edit_folder">फ़ोल्डर</string>
+    <string name="edit_move">ले जाएँ</string>
+    <string name="edit_hide">छिपाएँ</string>
 </resources>

@@ -1,6 +1,7 @@
 package com.nijatva.launcher.data
 
 import android.content.Context
+import android.os.UserHandle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -112,7 +113,18 @@ class LauncherState(context: Context) {
 
     fun isDefaultHome(): Boolean = repository.isDefaultHome()
 
-    fun launchIntentFor(entry: AppEntry) = repository.launchIntent(entry)
+    /** Opens an app in the profile it belongs to. False when the system refuses. */
+    fun launch(entry: AppEntry): Boolean = repository.launch(entry)
+
+    /** The profiles to show as tabs: the personal one, plus work when it exists. */
+    fun profiles(): List<UserHandle> = repository.profiles()
+
+    /** True when the device has more than one profile, so the tabs are worth drawing. */
+    fun hasWorkProfile(): Boolean = profiles().size > 1
+
+    /** Apps of one profile, for the drawer's tabs. */
+    fun appsForProfile(user: UserHandle): List<AppEntry> =
+        visibleApps().filter { it.handle == user }
 
     fun shortcutsFor(entry: AppEntry): List<AppShortcut> = repository.shortcuts(entry)
 

@@ -112,4 +112,29 @@
     <string name="settings_appearance_note">Theme and accent colour</string>
     <string name="settings_developer">Developer</string>
     <string name="settings_developer_note">Who made this, and the suite</string>
+
+    <!-- Grid, home options and effects -->
+    <string name="settings_rows_note">Rows of icons on each page</string>
+    <string name="settings_rows">%1$d rows</string>
+    <string name="settings_home_options">Home screen</string>
+    <string name="settings_separate_drawer">Separate app drawer</string>
+    <string name="settings_separate_drawer_note">On: the home pages hold your apps and the drawer holds everything. Off: one grid for all apps.</string>
+    <string name="settings_labels">Show app names</string>
+    <string name="settings_labels_note">Turn off for a cleaner grid</string>
+    <string name="settings_enlarged_folders">Large folders</string>
+    <string name="settings_enlarged_folders_note">A folder takes two columns and its apps open without opening the folder</string>
+    <string name="settings_effects">Effects</string>
+    <string name="settings_transition_note">How a page changes when you swipe</string>
+
+    <!-- Drawer -->
+    <string name="drawer_personal">Personal</string>
+    <string name="drawer_work">Work</string>
+
+    <!-- Edit mode -->
+    <string name="edit_mode">Edit home screen</string>
+    <string name="edit_selected">Selected</string>
+    <string name="edit_count">%1$d selected</string>
+    <string name="edit_folder">Folder</string>
+    <string name="edit_move">Move</string>
+    <string name="edit_hide">Hide</string>
 </resources>

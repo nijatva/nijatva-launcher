@@ -6,6 +6,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -157,6 +158,73 @@ fun SettingsScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 6.dp),
             )
+
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = stringResource(R.string.settings_rows_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (value in LauncherPrefs.MIN_ROWS..LauncherPrefs.MAX_ROWS) {
+                    FilterChip(
+                        selected = state.prefs.rows == value,
+                        onClick = { state.prefs.setRowCount(value) },
+                        label = { Text(text = value.toString()) },
+                    )
+                }
+            }
+            Text(
+                text = stringResource(R.string.settings_rows, state.prefs.rows),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+
+            // ---- home screen options
+            Spacer(modifier = Modifier.height(20.dp))
+            SectionHeader(text = stringResource(R.string.settings_home_options))
+            ToggleRow(
+                title = stringResource(R.string.settings_separate_drawer),
+                caption = stringResource(R.string.settings_separate_drawer_note),
+                checked = state.prefs.separateDrawer,
+                onChange = { state.prefs.setSeparateDrawerMode(it) },
+            )
+            ToggleRow(
+                title = stringResource(R.string.settings_labels),
+                caption = stringResource(R.string.settings_labels_note),
+                checked = state.prefs.showLabels,
+                onChange = { state.prefs.setLabelsVisible(it) },
+            )
+            ToggleRow(
+                title = stringResource(R.string.settings_enlarged_folders),
+                caption = stringResource(R.string.settings_enlarged_folders_note),
+                checked = state.prefs.enlargedFolders,
+                onChange = { state.prefs.setLargeFolders(it) },
+            )
+
+            // ---- effects
+            Spacer(modifier = Modifier.height(20.dp))
+            SectionHeader(text = stringResource(R.string.settings_effects))
+            Text(
+                text = stringResource(R.string.settings_transition_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                LauncherPrefs.TRANSITIONS.forEachIndexed { index, name ->
+                    FilterChip(
+                        selected = state.prefs.transition == index,
+                        onClick = { state.prefs.setTransitionStyle(index) },
+                        label = { Text(text = name) },
+                    )
+                }
+            }
 
             // ---- pages
             Spacer(modifier = Modifier.height(20.dp))
@@ -322,5 +390,37 @@ fun SettingsScreen(
             onDismiss = { showWidgetPicker = false },
             onBound = { id -> state.widgets.add(id) },
         )
+    }
+}
+
+/** Label, caption and a switch — the shape every on/off setting in this screen takes. */
+@Composable
+private fun ToggleRow(
+    title: String,
+    caption: String,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable { onChange(!checked) }
+            .padding(horizontal = 4.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+            Text(
+                text = caption,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(checked = checked, onCheckedChange = onChange)
     }
 }

@@ -9,6 +9,7 @@ import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -28,10 +30,13 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -51,16 +56,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.nijatva.launcher.R
 import com.nijatva.launcher.data.AppEntry
 import com.nijatva.launcher.data.HomeItem
 import com.nijatva.launcher.data.LauncherState
+import kotlin.math.abs
 
 /** How far a swipe has to travel before it counts, so a wobble is not a gesture. */
 private const val SWIPE_THRESHOLD = 120f
@@ -83,8 +92,8 @@ private sealed class Tile {
 /**
  * The home screen: clock, search, widgets, the pages you built, and the dock.
  *
- * Swipe up opens the drawer and swipe down opens search. Both also have a tap target,
- * because a gesture that only exists as a gesture is a gesture half the users never find.
+ * With a separate drawer the pages hold what you put there; without one, page one holds
+ * every app and the drawer is never shown.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -98,20 +107,25 @@ fun HomeScreen(
     onOpenSearch: () -> Unit,
 ) {
     val context = LocalContext.current
-    val pageCount = state.prefs.layout.pages.size
-    val pagerState = rememberPagerState(pageCount = { state.prefs.layout.pages.size })
+    val separate = state.prefs.separateDrawer
+    val pageCount = if (separate) state.prefs.layout.pages.size else 1
+    val pagerState = rememberPagerState(pageCount = { if (state.prefs.separateDrawer) state.prefs.layout.pages.size else 1 })
+
     var actionTarget by remember { mutableStateOf<AppEntry?>(null) }
     var openFolderId by remember { mutableStateOf<String?>(null) }
     var drag by remember { mutableFloatStateOf(0f) }
+    var editMode by remember { mutableStateOf(false) }
+    var selected by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var movingToPage by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .pointerInput(Unit) {
+            .pointerInput(separate) {
                 detectVerticalDragGestures(
                     onDragStart = { drag = 0f },
                     onDragEnd = {
-                        if (drag <= -SWIPE_THRESHOLD) onOpenDrawer()
+                        if (separate && drag <= -SWIPE_THRESHOLD) onOpenDrawer()
                         if (drag >= SWIPE_THRESHOLD) onOpenSearch()
                         drag = 0f
                     },
@@ -145,18 +159,23 @@ fun HomeScreen(
             WidgetStrip(host = widgetHost, ids = state.widgets.ids)
         }
 
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-            key = { page -> page },
-        ) { page ->
+        val pageContent: @Composable (Int) -> Unit = { page ->
             HomePage(
                 state = state,
                 pageIndex = page,
                 columns = state.prefs.columns,
+                rows = state.prefs.rows,
+                showLabels = state.prefs.showLabels,
+                enlargedFolders = state.prefs.enlargedFolders,
+                forceAllApps = !separate,
+                editMode = editMode,
+                selected = selected,
                 onOpenApp = { openApp(context, state, it) },
                 onOpenFolder = { openFolderId = it },
                 onLongPressApp = { actionTarget = it },
+                onToggleSelect = { key ->
+                    selected = if (key in selected) selected - key else selected + key
+                },
                 onMoveSlot = { from, to ->
                     val layout = state.prefs.layout
                     state.prefs.updateLayout(layout.withItemMoved(page, from, page, to))
@@ -164,17 +183,71 @@ fun HomeScreen(
             )
         }
 
-        PageDots(
-            count = pageCount,
-            current = pagerState.currentPage,
-            onAddPage = { state.prefs.updateLayout(state.prefs.layout.withPageAdded()) },
-        )
-        AllAppsBar(count = state.visibleApps().size, onClick = onOpenDrawer)
-        Dock(
-            state = state,
-            onOpen = { openApp(context, state, it) },
-            onLongClick = { actionTarget = it },
-        )
+        if (separate) {
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                key = { page -> page },
+            ) { page ->
+                val offset = (pagerState.currentPage - page) + pagerState.currentPageOffsetFraction
+                Box(modifier = Modifier.fillMaxSize().pageTransition(offset, state.prefs.transition)) {
+                    pageContent(page)
+                }
+            }
+            PageDots(
+                count = pageCount,
+                current = pagerState.currentPage,
+                editMode = editMode,
+                onEditToggle = {
+                    editMode = !editMode
+                    selected = emptySet()
+                },
+                onAddPage = { state.prefs.updateLayout(state.prefs.layout.withPageAdded()) },
+            )
+        } else {
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) { pageContent(0) }
+        }
+
+        if (editMode) {
+            EditBar(
+                count = selected.size,
+                canMove = pageCount > 1,
+                onCreateFolder = {
+                    val layout = state.prefs.layout
+                    val first = selected.firstOrNull()
+                    if (first != null) {
+                        state.prefs.updateLayout(
+                            layout.withFolderCreated(
+                                context.getString(R.string.folder_default),
+                                selected.toList(),
+                                0,
+                            ),
+                        )
+                    }
+                    editMode = false
+                    selected = emptySet()
+                },
+                onMove = { movingToPage = true },
+                onHide = {
+                    selected.forEach { state.prefs.toggleHidden(it) }
+                    editMode = false
+                    selected = emptySet()
+                },
+                onDone = {
+                    editMode = false
+                    selected = emptySet()
+                },
+            )
+        } else {
+            if (separate) {
+                AllAppsBar(count = state.visibleApps().size, onClick = onOpenDrawer)
+            }
+            Dock(
+                state = state,
+                onOpen = { openApp(context, state, it) },
+                onLongClick = { actionTarget = it },
+            )
+        }
         Spacer(modifier = Modifier.height(8.dp))
     }
 
@@ -200,6 +273,19 @@ fun HomeScreen(
             },
         )
     }
+
+    if (movingToPage) {
+        MoveDialog(
+            pageCount = pageCount,
+            onDismiss = { movingToPage = false },
+            onPick = { page ->
+                selected.forEach { key -> state.moveAppToPage(key, page) }
+                movingToPage = false
+                editMode = false
+                selected = emptySet()
+            },
+        )
+    }
 }
 
 /** One page of the home screen: a grid that can be rearranged by holding an icon. */
@@ -209,14 +295,21 @@ private fun HomePage(
     state: LauncherState,
     pageIndex: Int,
     columns: Int,
+    rows: Int,
+    showLabels: Boolean,
+    enlargedFolders: Boolean,
+    forceAllApps: Boolean,
+    editMode: Boolean,
+    selected: Set<String>,
     onOpenApp: (AppEntry) -> Unit,
     onOpenFolder: (String) -> Unit,
     onLongPressApp: (AppEntry) -> Unit,
+    onToggleSelect: (String) -> Unit,
     onMoveSlot: (from: Int, to: Int) -> Unit,
 ) {
-    // A fresh install has an empty layout: page one shows everything, so the home screen
-    // is never blank. The moment the user adds one app, that fallback disappears.
-    val showEverything = state.prefs.layout.allKeys().isEmpty() && pageIndex == 0
+    // Without a separate drawer, page one is everything. With one, an empty layout also
+    // shows everything, so a fresh install is never blank.
+    val showEverything = forceAllApps || (state.prefs.layout.allKeys().isEmpty() && pageIndex == 0)
     val fallback = if (showEverything) state.visibleApps() else emptyList()
     val slots = if (showEverything) emptyList() else state.pageSlots(pageIndex)
 
@@ -260,65 +353,175 @@ private fun HomePage(
         return
     }
 
-    LazyVerticalGrid(
-        state = gridState,
-        columns = GridCells.Fixed(columns),
-        modifier = Modifier
-            .fillMaxSize()
-            .pointerInput(pageIndex) {
-                detectDragGesturesAfterLongPress(
-                    onDragStart = { offset ->
-                        pointer = offset
-                        dragMoved = false
-                        val index = tileIndexAt(gridState, offset)
-                        dragSlot = latestTiles.value.getOrNull(index)?.slot ?: -1
-                    },
-                    onDrag = { change, amount ->
-                        change.consume()
-                        pointer += amount
-                        dragMoved = true
-                        if (dragSlot >= 0) {
-                            val target = tileIndexAt(gridState, pointer)
-                            val tile = latestTiles.value.getOrNull(target)
-                            if (tile != null && tile.slot >= 0 && tile.slot != dragSlot) {
-                                onMoveSlot(dragSlot, tile.slot)
-                                dragSlot = tile.slot
-                            }
-                        }
-                    },
-                    onDragEnd = {
-                        val index = latestTiles.value.indexOfFirst { it.slot == dragSlot }
-                        val tile = latestTiles.value.getOrNull(index)
-                        if (!dragMoved) {
-                            when (tile) {
-                                is Tile.AppTile -> onLongPressApp(tile.entry)
-                                is Tile.FolderTile -> onOpenFolder(tile.id)
-                                null -> Unit
-                            }
-                        }
-                        dragSlot = -1
-                    },
-                    onDragCancel = { dragSlot = -1 },
-                )
-            },
-        contentPadding = PaddingValues(vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        items(items = tiles, key = { tile -> tileKey(tile) }) { tile ->
-            when (tile) {
-                is Tile.AppTile -> AppTile(
-                    entry = tile.entry,
-                    onClick = { onOpenApp(tile.entry) },
-                    onLongClick = { onLongPressApp(tile.entry) },
-                )
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val gap = 12.dp
+        val cellHeight: Dp = ((maxHeight - gap * (rows - 1)) / rows).coerceAtLeast(64.dp)
+        val iconSize = (cellHeight * 0.5f).coerceIn(36.dp, 64.dp)
 
-                is Tile.FolderTile -> FolderTileView(
-                    tile = tile,
-                    onClick = { onOpenFolder(tile.id) },
-                    onLongClick = { onOpenFolder(tile.id) },
-                )
+        LazyVerticalGrid(
+            state = gridState,
+            columns = GridCells.Fixed(columns),
+            modifier = Modifier
+                .fillMaxSize()
+                .pointerInput(pageIndex, editMode) {
+                    if (editMode) return@pointerInput
+                    detectDragGesturesAfterLongPress(
+                        onDragStart = { offset ->
+                            pointer = offset
+                            dragMoved = false
+                            val index = tileIndexAt(gridState, offset)
+                            dragSlot = latestTiles.value.getOrNull(index)?.slot ?: -1
+                        },
+                        onDrag = { change, amount ->
+                            change.consume()
+                            pointer += amount
+                            dragMoved = true
+                            if (dragSlot >= 0) {
+                                val target = tileIndexAt(gridState, pointer)
+                                val tile = latestTiles.value.getOrNull(target)
+                                if (tile != null && tile.slot >= 0 && tile.slot != dragSlot) {
+                                    onMoveSlot(dragSlot, tile.slot)
+                                    dragSlot = tile.slot
+                                }
+                            }
+                        },
+                        onDragEnd = {
+                            val index = latestTiles.value.indexOfFirst { it.slot == dragSlot }
+                            val tile = latestTiles.value.getOrNull(index)
+                            if (!dragMoved) {
+                                when (tile) {
+                                    is Tile.AppTile -> onLongPressApp(tile.entry)
+                                    is Tile.FolderTile -> onOpenFolder(tile.id)
+                                    null -> Unit
+                                }
+                            }
+                            dragSlot = -1
+                        },
+                        onDragCancel = { dragSlot = -1 },
+                    )
+                },
+            contentPadding = PaddingValues(vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(gap),
+        ) {
+            items(
+                items = tiles,
+                key = { tile -> tileKey(tile) },
+                span = { tile ->
+                    GridItemSpan(
+                        if (tile is Tile.FolderTile && enlargedFolders) minOf(2, columns) else 1,
+                    )
+                },
+            ) { tile ->
+                when (tile) {
+                    is Tile.AppTile -> TileWithSelection(
+                        selected = editMode && tile.entry.key in selected,
+                        modifier = Modifier.height(cellHeight),
+                    ) {
+                        AppTile(
+                            entry = tile.entry,
+                            showLabel = showLabels,
+                            iconSize = iconSize,
+                            onClick = {
+                                if (editMode) onToggleSelect(tile.entry.key) else onOpenApp(tile.entry)
+                            },
+                            onLongClick = {
+                                if (editMode) onToggleSelect(tile.entry.key) else onLongPressApp(tile.entry)
+                            },
+                        )
+                    }
+
+                    is Tile.FolderTile -> if (enlargedFolders) {
+                        EnlargedFolderTile(
+                            tile = tile,
+                            showLabel = showLabels,
+                            height = cellHeight,
+                            onClick = { onOpenFolder(tile.id) },
+                            onOpenApp = onOpenApp,
+                        )
+                    } else {
+                        FolderTileView(
+                            tile = tile,
+                            showLabel = showLabels,
+                            modifier = Modifier.height(cellHeight),
+                            onClick = { onOpenFolder(tile.id) },
+                            onLongClick = { onOpenFolder(tile.id) },
+                        )
+                    }
+                }
             }
+        }
+    }
+}
+
+/** Draws a check badge over a tile while the home screen is in edit mode. */
+@Composable
+private fun TileWithSelection(
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Box(modifier = modifier) {
+        content()
+        if (selected) {
+            Icon(
+                imageVector = Icons.Default.CheckCircle,
+                contentDescription = stringResource(R.string.edit_selected),
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.align(Alignment.TopEnd).size(20.dp).background(
+                    MaterialTheme.colorScheme.surface,
+                    CircleShape,
+                ),
+            )
+        }
+    }
+}
+
+/** A folder drawn as a 2x2 tile whose four icons open their apps directly. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun EnlargedFolderTile(
+    tile: Tile.FolderTile,
+    showLabel: Boolean,
+    height: Dp,
+    onClick: () -> Unit,
+    onOpenApp: (AppEntry) -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .height(height)
+            .clip(RoundedCornerShape(18.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .combinedClickable(onClick = onClick, onLongClick = onClick)
+            .padding(6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            tile.preview.chunked(2).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    for (entry in row) {
+                        Box(
+                            modifier = Modifier
+                                .size(26.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { onOpenApp(entry) },
+                        ) {
+                            AppIcon(entry = entry, size = 26.dp)
+                        }
+                    }
+                }
+            }
+        }
+        if (showLabel) {
+            Text(
+                text = tile.name,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 4.dp),
+            )
         }
     }
 }
@@ -342,11 +545,49 @@ private fun tileIndexAt(gridState: LazyGridState, position: Offset): Int {
     return -1
 }
 
+/** Page transitions. Offset is -1..1: how far this page is from the one on screen. */
+private fun Modifier.pageTransition(offset: Float, type: Int): Modifier {
+    val distance = abs(offset).coerceIn(0f, 1f)
+    return when (type) {
+        1 -> graphicsLayer { alpha = 1f - distance }
+        2 -> graphicsLayer {
+            val scale = 1f - 0.18f * distance
+            scaleX = scale
+            scaleY = scale
+            alpha = 1f - 0.6f * distance
+        }
+        3 -> graphicsLayer {
+            rotationY = offset * -45f
+            cameraDistance = 24f * density
+            alpha = 1f - 0.3f * distance
+        }
+        4 -> graphicsLayer {
+            rotationX = offset * 60f
+            cameraDistance = 24f * density
+            alpha = 1f - 0.3f * distance
+        }
+        5 -> graphicsLayer {
+            rotationX = offset * 18f
+            translationY = offset * 90f
+            val scale = 1f - 0.1f * distance
+            scaleX = scale
+            scaleY = scale
+        }
+        else -> this
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun FolderTileView(tile: Tile.FolderTile, onClick: () -> Unit, onLongClick: () -> Unit) {
+private fun FolderTileView(
+    tile: Tile.FolderTile,
+    showLabel: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+) {
     Column(
-        modifier = Modifier
+        modifier = modifier
             .clip(RoundedCornerShape(16.dp))
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(vertical = 8.dp, horizontal = 4.dp),
@@ -368,19 +609,92 @@ private fun FolderTileView(tile: Tile.FolderTile, onClick: () -> Unit, onLongCli
                 }
             }
         }
-        Text(
-            text = tile.name,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onBackground,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-        )
+        if (showLabel) {
+            Text(
+                text = tile.name,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }
 
 @Composable
-private fun PageDots(count: Int, current: Int, onAddPage: () -> Unit) {
+private fun EditBar(
+    count: Int,
+    canMove: Boolean,
+    onCreateFolder: () -> Unit,
+    onMove: () -> Unit,
+    onHide: () -> Unit,
+    onDone: () -> Unit,
+) {
+    Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(16.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.edit_count, count),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 6.dp).weight(1f),
+            )
+            TextButton(onClick = onCreateFolder, enabled = count > 0) {
+                Text(text = stringResource(R.string.edit_folder))
+            }
+            TextButton(onClick = onMove, enabled = count > 0 && canMove) {
+                Text(text = stringResource(R.string.edit_move))
+            }
+            TextButton(onClick = onHide, enabled = count > 0) {
+                Text(text = stringResource(R.string.edit_hide))
+            }
+            TextButton(onClick = onDone) {
+                Text(text = stringResource(R.string.nj_done))
+            }
+        }
+    }
+}
+
+@Composable
+private fun MoveDialog(pageCount: Int, onDismiss: () -> Unit, onPick: (Int) -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = stringResource(R.string.edit_move)) },
+        text = {
+            Column {
+                for (page in 0 until pageCount) {
+                    Text(
+                        text = stringResource(R.string.action_move_to_page, page + 1),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onPick(page) }
+                            .padding(vertical = 12.dp),
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = stringResource(R.string.nj_cancel))
+            }
+        },
+    )
+}
+
+@Composable
+private fun PageDots(
+    count: Int,
+    current: Int,
+    editMode: Boolean,
+    onEditToggle: () -> Unit,
+    onAddPage: () -> Unit,
+) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
         horizontalArrangement = Arrangement.Center,
@@ -399,6 +713,17 @@ private fun PageDots(count: Int, current: Int, onAddPage: () -> Unit) {
                             MaterialTheme.colorScheme.outline
                         },
                     ),
+            )
+        }
+        IconButton(onClick = onEditToggle, modifier = Modifier.size(32.dp)) {
+            Icon(
+                imageVector = Icons.Default.Edit,
+                contentDescription = stringResource(R.string.edit_mode),
+                tint = if (editMode) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
             )
         }
         IconButton(onClick = onAddPage, modifier = Modifier.size(32.dp)) {

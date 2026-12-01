@@ -2,6 +2,34 @@
 
 One entry per decision that a template update will not make for you. Newest first.
 
+## 2026-12-01 — v0.3.0: grid, drawer modes, folders, edit mode, transitions, profiles
+
+- **Every app now comes from `LauncherApps`, not `PackageManager`.** One call per profile
+  gives personal and work apps in one list, with badged icons, and launching goes through
+  `startMainActivity(component, user)` so a work app opens in its own profile. No permission
+  either way — this is the API that knows about profiles.
+- **`AppEntry.key` carries the profile.** The same package in two profiles is two tiles
+  with two sets of preferences, not one tile that flips.
+- **Rows is a real measurement, not a label.** The grid asks `BoxWithConstraints` for the
+  height it has and sizes each cell so exactly `rows` of them fit. "5×7" therefore looks
+  like 5×7 on any screen instead of being a number in a settings list.
+- **Enlarged folders span two columns.** `LazyVerticalGrid` can span columns but not rows,
+  so the tile is two columns wide and one row tall, with a 2×2 of 26dp icons inside. Each
+  icon opens its app directly; tapping the tile opens the folder.
+- **Edit mode is the accessible route.** Drag still reorders one slot at a time, but a
+  screen reader cannot drag: the Edit button on the dots row gives checkbox selection and
+  Folder / Move / Hide, which does the same work without a gesture.
+- **Transitions are a `graphicsLayer` on the pager, not a custom pager.** Offset is
+  `(currentPage - page) + currentPageOffsetFraction`, so Slide, Fade, Card, Cube, Flip and
+  Tilt are six small functions over one number.
+- **New settings ride in the existing backup schema.** `rows`, `showLabels`,
+  `separateDrawer`, `enlargedFolders` and `transition` are additive keys read with defaults,
+  so a schema-3 file from 0.2 still restores and no migration was needed.
+- **Not done, deliberately:** notification badges and usage-based sorting (both need a
+  permission the suite does not hold), swipe-down-for-notification-shade and
+  double-tap-to-lock (both need accessibility or device admin), and real background blur
+  (a launcher can only blur its own content or a snapshot of the wallpaper).
+
 ## 2026-11-30 — Phase 2: pages, folders, drag
 
 - **The home layout is a model, not a list.** `HomeLayout` holds pages of `HomeItem`s and
