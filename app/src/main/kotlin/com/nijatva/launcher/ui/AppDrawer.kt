@@ -159,13 +159,14 @@ fun AppDrawer(
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 12.dp, end = 28.dp, top = 8.dp, bottom = 8.dp),
+                    contentPadding = PaddingValues(start = 12.dp, end = 34.dp, top = 8.dp, bottom = 8.dp),
                 ) {
                     listItems(items = shown, key = { it.key }) { entry ->
                         AppRow(
                             entry = entry,
                             onClick = { openApp(context, state, entry) },
                             onLongClick = { actionTarget = entry },
+                            showPackageName = state.prefs.showPackageNames,
                         )
                     }
                 }
@@ -183,12 +184,12 @@ fun AppDrawer(
                     for (letter in letters) {
                         Text(
                             text = letter.toString(),
-                            fontSize = 10.sp,
+                            fontSize = 11.sp,
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
                             modifier = Modifier
-                                .width(18.dp)
+                                .width(22.dp)
                                 .clickable {
                                     val index = shown.indexOfFirst {
                                         it.label.firstOrNull()?.uppercaseChar() == letter
@@ -197,7 +198,7 @@ fun AppDrawer(
                                         scope.launch { listState.scrollToItem(index) }
                                     }
                                 }
-                                .padding(vertical = 1.dp),
+                                .padding(vertical = 2.dp),
                         )
                     }
                 }
@@ -210,6 +211,7 @@ fun AppDrawer(
         AppActionsSheet(
             app = target,
             state = state,
+            source = AppSource.DRAWER,
             onOpen = { openApp(context, state, target) },
             onDismiss = { actionTarget = null },
         )

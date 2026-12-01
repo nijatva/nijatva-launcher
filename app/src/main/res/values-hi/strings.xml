@@ -60,7 +60,8 @@
     <string name="settings_pages">होम पेज</string>
     <string name="settings_pages_note">%1$d पेज। होम स्क्रीन पर बाएँ-दाएँ स्वाइप करें।</string>
     <string name="page_empty">यह पेज खाली है। सभी ऐप से ऐप जोड़ें।</string>
-    <string name="action_hide">ग्रिड से छिपाएँ</string>
+    <string name="action_hide">ऐप छिपाएँ</string>
+    <string name="action_unhide">ऐप दिखाएँ</string>
     <string name="action_app_info">ऐप जानकारी</string>
 
     <string name="settings_widgets">विजेट</string>
@@ -114,6 +115,13 @@
     <string name="settings_enlarged_folders">बड़े फ़ोल्डर</string>
     <string name="settings_enlarged_folders_note">फ़ोल्डर दो कॉलम लेता है और उसके ऐप बिना खोले चल जाते हैं</string>
     <string name="settings_effects">इफ़ेक्ट</string>
+    <string name="settings_group_general">सामान्य</string>
+    <string name="settings_group_home">होम स्क्रीन और ग्रिड</string>
+    <string name="settings_group_visuals">रूप और एनिमेशन</string>
+    <string name="settings_group_search">खोज और विजेट</string>
+    <string name="settings_group_privacy">निजता, बैकअप और जानकारी</string>
+    <string name="settings_show_package_names">पैकेज नाम दिखाएँ</string>
+    <string name="settings_show_package_names_note">ड्रॉअर में हर ऐप के नीचे com.example वाली लाइन जोड़ता है</string>
     <string name="settings_transition_note">स्वाइप करने पर पेज बदलने का तरीका</string>
 
     <string name="drawer_personal">निजी</string>

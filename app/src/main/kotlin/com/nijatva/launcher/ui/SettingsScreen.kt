@@ -45,8 +45,11 @@ import com.nijatva.signature.Signature
 import java.io.IOException
 
 /**
- * The launcher's own settings: the home role, the grid, hidden apps, widgets, search
- * privacy, the two screens every Nijatva app carries, and backup.
+ * Settings, in five groups that each appear once:
+ * General · Home screen and grid · Visuals · Search and widgets · Privacy and backup.
+ *
+ * The screen is one scrolling Column rather than a lazy list: every row here is a handful
+ * of views, and a lazy list is what turns a re-composition into a duplicated section.
  */
 @Composable
 fun SettingsScreen(
@@ -124,8 +127,8 @@ fun SettingsScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp),
         ) {
-            // ---- home role
-            SectionHeader(text = stringResource(R.string.settings_home_section))
+            // ---- 1. General
+            SectionHeader(text = stringResource(R.string.settings_group_general))
             NavRow(
                 title = stringResource(R.string.settings_set_home),
                 caption = stringResource(
@@ -134,9 +137,9 @@ fun SettingsScreen(
                 onClick = onOpenHomeSettings,
             )
 
-            // ---- grid
-            Spacer(modifier = Modifier.height(20.dp))
-            SectionHeader(text = stringResource(R.string.settings_grid))
+            // ---- 2. Home screen and grid
+            Spacer(modifier = Modifier.height(24.dp))
+            SectionHeader(text = stringResource(R.string.settings_group_home))
             Text(
                 text = stringResource(R.string.settings_grid_note),
                 style = MaterialTheme.typography.bodySmall,
@@ -182,9 +185,7 @@ fun SettingsScreen(
                 modifier = Modifier.padding(top = 6.dp),
             )
 
-            // ---- home screen options
-            Spacer(modifier = Modifier.height(20.dp))
-            SectionHeader(text = stringResource(R.string.settings_home_options))
+            Spacer(modifier = Modifier.height(12.dp))
             ToggleRow(
                 title = stringResource(R.string.settings_separate_drawer),
                 caption = stringResource(R.string.settings_separate_drawer_note),
@@ -204,31 +205,7 @@ fun SettingsScreen(
                 onChange = { state.prefs.setLargeFolders(it) },
             )
 
-            // ---- effects
-            Spacer(modifier = Modifier.height(20.dp))
-            SectionHeader(text = stringResource(R.string.settings_effects))
-            Text(
-                text = stringResource(R.string.settings_transition_note),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                LauncherPrefs.TRANSITIONS.forEachIndexed { index, name ->
-                    FilterChip(
-                        selected = state.prefs.transition == index,
-                        onClick = { state.prefs.setTransitionStyle(index) },
-                        label = { Text(text = name) },
-                    )
-                }
-            }
-
-            // ---- pages
-            Spacer(modifier = Modifier.height(20.dp))
-            SectionHeader(text = stringResource(R.string.settings_pages))
+            Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = stringResource(R.string.settings_pages_note, state.prefs.layout.pages.size),
                 style = MaterialTheme.typography.bodySmall,
@@ -252,9 +229,76 @@ fun SettingsScreen(
                 }
             }
 
-            // ---- hidden apps
-            Spacer(modifier = Modifier.height(20.dp))
-            SectionHeader(text = stringResource(R.string.settings_hidden))
+            // ---- 3. Visuals
+            Spacer(modifier = Modifier.height(24.dp))
+            SectionHeader(text = stringResource(R.string.settings_group_visuals))
+            Text(
+                text = stringResource(R.string.settings_transition_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                LauncherPrefs.TRANSITIONS.forEachIndexed { index, name ->
+                    FilterChip(
+                        selected = state.prefs.transition == index,
+                        onClick = { state.prefs.setTransitionStyle(index) },
+                        label = { Text(text = name) },
+                    )
+                }
+            }
+            NavRow(
+                title = stringResource(R.string.settings_appearance),
+                caption = stringResource(R.string.settings_appearance_note),
+                onClick = { context.startActivity(Signature.appearance(context)) },
+            )
+
+            // ---- 4. Search and widgets
+            Spacer(modifier = Modifier.height(24.dp))
+            SectionHeader(text = stringResource(R.string.settings_group_search))
+            NavRow(
+                title = stringResource(R.string.widget_add),
+                caption = stringResource(R.string.widget_add_note),
+                onClick = { showWidgetPicker = true },
+            )
+            for (id in state.widgets.ids) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.widget_row, id),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = {
+                        state.widgets.remove(id)
+                        widgetHost.deleteAppWidgetId(id)
+                    }) {
+                        Text(text = stringResource(R.string.widget_remove))
+                    }
+                }
+            }
+            ToggleRow(
+                title = stringResource(R.string.settings_web_search),
+                caption = stringResource(R.string.settings_web_search_note),
+                checked = state.prefs.webSearch,
+                onChange = { state.prefs.setWebSearchEnabled(it) },
+            )
+            ToggleRow(
+                title = stringResource(R.string.settings_show_package_names),
+                caption = stringResource(R.string.settings_show_package_names_note),
+                checked = state.prefs.showPackageNames,
+                onChange = { state.prefs.setPackageNamesVisible(it) },
+            )
+
+            // ---- 5. Privacy and backup
+            Spacer(modifier = Modifier.height(24.dp))
+            SectionHeader(text = stringResource(R.string.settings_group_privacy))
             Text(
                 text = stringResource(R.string.settings_hidden_note),
                 style = MaterialTheme.typography.bodySmall,
@@ -289,79 +333,7 @@ fun SettingsScreen(
                 }
             }
 
-            // ---- widgets
-            Spacer(modifier = Modifier.height(20.dp))
-            SectionHeader(text = stringResource(R.string.settings_widgets))
-            NavRow(
-                title = stringResource(R.string.widget_add),
-                caption = stringResource(R.string.widget_add_note),
-                onClick = { showWidgetPicker = true },
-            )
-            for (id in state.widgets.ids) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stringResource(R.string.widget_row, id),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f),
-                    )
-                    TextButton(onClick = {
-                        state.widgets.remove(id)
-                        widgetHost.deleteAppWidgetId(id)
-                    }) {
-                        Text(text = stringResource(R.string.widget_remove))
-                    }
-                }
-            }
-
-            // ---- search
-            Spacer(modifier = Modifier.height(20.dp))
-            SectionHeader(text = stringResource(R.string.settings_search))
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable { state.prefs.setWebSearchEnabled(!state.prefs.webSearch) }
-                    .padding(horizontal = 4.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.settings_web_search),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onBackground,
-                    )
-                    Text(
-                        text = stringResource(R.string.settings_web_search_note),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Switch(
-                    checked = state.prefs.webSearch,
-                    onCheckedChange = { state.prefs.setWebSearchEnabled(it) },
-                )
-            }
-
-            // ---- appearance and developer
             Spacer(modifier = Modifier.height(12.dp))
-            NavRow(
-                title = stringResource(R.string.settings_appearance),
-                caption = stringResource(R.string.settings_appearance_note),
-                onClick = { context.startActivity(Signature.appearance(context)) },
-            )
-            NavRow(
-                title = stringResource(R.string.settings_developer),
-                caption = stringResource(R.string.settings_developer_note),
-                onClick = { context.startActivity(Signature.developer(context)) },
-            )
-
-            // ---- backup
-            Spacer(modifier = Modifier.height(20.dp))
-            SectionHeader(text = stringResource(R.string.settings_backup))
             Text(
                 text = stringResource(R.string.settings_backup_note),
                 style = MaterialTheme.typography.bodySmall,
@@ -377,8 +349,13 @@ fun SettingsScreen(
                 caption = stringResource(R.string.backup_import_note),
                 onClick = { importer.launch(arrayOf("application/json", "text/plain", "*/*")) },
             )
+            NavRow(
+                title = stringResource(R.string.settings_developer),
+                caption = stringResource(R.string.settings_developer_note),
+                onClick = { context.startActivity(Signature.developer(context)) },
+            )
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(16.dp))
             PrivacyBanner()
             Spacer(modifier = Modifier.height(24.dp))
         }

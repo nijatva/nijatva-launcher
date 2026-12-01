@@ -65,7 +65,8 @@
     <string name="settings_pages">Home pages</string>
     <string name="settings_pages_note">%1$d pages. Swipe left and right on the home screen.</string>
     <string name="page_empty">This page is empty. Add apps from All apps.</string>
-    <string name="action_hide">Hide from grid</string>
+    <string name="action_hide">Hide app</string>
+    <string name="action_unhide">Unhide app</string>
     <string name="action_app_info">App info</string>
 
     <!-- Widgets -->
@@ -124,6 +125,13 @@
     <string name="settings_enlarged_folders">Large folders</string>
     <string name="settings_enlarged_folders_note">A folder takes two columns and its apps open without opening the folder</string>
     <string name="settings_effects">Effects</string>
+    <string name="settings_group_general">General</string>
+    <string name="settings_group_home">Home screen and grid</string>
+    <string name="settings_group_visuals">Visuals and animation</string>
+    <string name="settings_group_search">Search and widgets</string>
+    <string name="settings_group_privacy">Privacy, backup and about</string>
+    <string name="settings_show_package_names">Show package names</string>
+    <string name="settings_show_package_names_note">Adds the com.example line under each app in the drawer</string>
     <string name="settings_transition_note">How a page changes when you swipe</string>
 
     <!-- Drawer -->

@@ -66,6 +66,9 @@ private fun toastCannotOpen(context: Context, entry: AppEntry) {
     ).show()
 }
 
+/** Where the long press came from, so the menu can show only what applies there. */
+enum class AppSource { HOME, DRAWER, DOCK }
+
 /**
  * The long-press menu, shared by the home grid, the dock and the drawer.
  *
@@ -79,9 +82,11 @@ fun AppActionsSheet(
     state: LauncherState,
     onOpen: () -> Unit,
     onDismiss: () -> Unit,
+    source: AppSource = AppSource.HOME,
 ) {
     val context = LocalContext.current
     val onHome = state.isOnHome(app.key)
+    val hidden = state.prefs.isHidden(app.key)
     val pageCount = state.prefs.layout.pages.size
     val docked = state.prefs.isInDock(app.key)
     var shortcuts by remember(app.key) { mutableStateOf<List<AppShortcut>>(emptyList()) }
@@ -149,60 +154,81 @@ fun AppActionsSheet(
                 label = stringResource(R.string.action_open),
                 onClick = { onDismiss(); onOpen() },
             )
-            SheetAction(
-                icon = if (onHome) Icons.Default.Close else Icons.Default.Add,
-                label = stringResource(
-                    if (onHome) R.string.action_remove_home else R.string.action_add_home,
-                ),
-                onClick = {
-                    if (onHome) {
-                        state.prefs.removeFromHome(app.key)
-                    } else {
-                        state.prefs.addToHome(app.key, 0)
+            // Home actions, unless the press came from the dock.
+            if (source != AppSource.DOCK) {
+                SheetAction(
+                    icon = if (onHome) Icons.Default.Close else Icons.Default.Add,
+                    label = stringResource(
+                        if (onHome) R.string.action_remove_home else R.string.action_add_home,
+                    ),
+                    onClick = {
+                        if (onHome) {
+                            state.prefs.removeFromHome(app.key)
+                        } else {
+                            state.prefs.addToHome(app.key, 0)
+                        }
+                        onDismiss()
+                    },
+                )
+                if (onHome && pageCount > 1) {
+                    for (page in 0 until pageCount) {
+                        SheetAction(
+                            icon = Icons.Default.Home,
+                            label = stringResource(R.string.action_move_to_page, page + 1),
+                            onClick = {
+                                state.moveAppToPage(app.key, page)
+                                onDismiss()
+                            },
+                        )
                     }
-                    onDismiss()
-                },
-            )
-            if (onHome && pageCount > 1) {
-                for (page in 0 until pageCount) {
+                }
+                if (onHome) {
                     SheetAction(
-                        icon = Icons.Default.Home,
-                        label = stringResource(R.string.action_move_to_page, page + 1),
+                        icon = Icons.Default.Add,
+                        label = stringResource(R.string.action_new_folder),
                         onClick = {
-                            state.moveAppToPage(app.key, page)
+                            state.createFolderWith(app.key, context.getString(R.string.folder_default))
                             onDismiss()
                         },
                     )
                 }
-            }
-            if (onHome) {
+            } else if (!onHome) {
+                // From the dock, the useful home action is putting it on the grid.
                 SheetAction(
                     icon = Icons.Default.Add,
-                    label = stringResource(R.string.action_new_folder),
-                    onClick = {
-                        state.createFolderWith(app.key, context.getString(R.string.folder_default))
-                        onDismiss()
-                    },
+                    label = stringResource(R.string.action_add_home),
+                    onClick = { state.prefs.addToHome(app.key, 0); onDismiss() },
                 )
             }
-            SheetAction(
-                icon = Icons.Default.Home,
-                label = stringResource(if (docked) R.string.action_unpin_dock else R.string.action_pin_dock),
-                onClick = {
-                    val added = state.prefs.toggleDock(app.key)
-                    onDismiss()
-                    if (!added) {
-                        Toast.makeText(
-                            context,
-                            context.getString(R.string.dock_full, LauncherPrefs.DOCK_MAX),
-                            Toast.LENGTH_SHORT,
-                        ).show()
-                    }
-                },
-            )
+
+            // Dock actions, unless the press came from the dock and it is already there.
+            if (source != AppSource.DOCK || !docked) {
+                SheetAction(
+                    icon = Icons.Default.Home,
+                    label = stringResource(if (docked) R.string.action_unpin_dock else R.string.action_pin_dock),
+                    onClick = {
+                        val added = state.prefs.toggleDock(app.key)
+                        onDismiss()
+                        if (!added) {
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.dock_full, LauncherPrefs.DOCK_MAX),
+                                Toast.LENGTH_SHORT,
+                            ).show()
+                        }
+                    },
+                )
+            } else {
+                SheetAction(
+                    icon = Icons.Default.Home,
+                    label = stringResource(R.string.action_unpin_dock),
+                    onClick = { state.prefs.toggleDock(app.key); onDismiss() },
+                )
+            }
+
             SheetAction(
                 icon = Icons.Default.Lock,
-                label = stringResource(R.string.action_hide),
+                label = stringResource(if (hidden) R.string.action_unhide else R.string.action_hide),
                 onClick = { state.prefs.toggleHidden(app.key); onDismiss() },
             )
             SheetAction(

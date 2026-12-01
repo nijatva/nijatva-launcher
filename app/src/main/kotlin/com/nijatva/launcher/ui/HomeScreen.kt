@@ -112,6 +112,7 @@ fun HomeScreen(
     val pagerState = rememberPagerState(pageCount = { if (state.prefs.separateDrawer) state.prefs.layout.pages.size else 1 })
 
     var actionTarget by remember { mutableStateOf<AppEntry?>(null) }
+    var actionSource by remember { mutableStateOf(AppSource.HOME) }
     var openFolderId by remember { mutableStateOf<String?>(null) }
     var drag by remember { mutableFloatStateOf(0f) }
     var editMode by remember { mutableStateOf(false) }
@@ -172,7 +173,10 @@ fun HomeScreen(
                 selected = selected,
                 onOpenApp = { openApp(context, state, it) },
                 onOpenFolder = { openFolderId = it },
-                onLongPressApp = { actionTarget = it },
+                onLongPressApp = {
+                    actionSource = AppSource.HOME
+                    actionTarget = it
+                },
                 onToggleSelect = { key ->
                     selected = if (key in selected) selected - key else selected + key
                 },
@@ -245,7 +249,10 @@ fun HomeScreen(
             Dock(
                 state = state,
                 onOpen = { openApp(context, state, it) },
-                onLongClick = { actionTarget = it },
+                onLongClick = {
+                    actionSource = AppSource.DOCK
+                    actionTarget = it
+                },
             )
         }
         Spacer(modifier = Modifier.height(8.dp))
@@ -256,6 +263,7 @@ fun HomeScreen(
         AppActionsSheet(
             app = target,
             state = state,
+            source = actionSource,
             onOpen = { openApp(context, state, target) },
             onDismiss = { actionTarget = null },
         )

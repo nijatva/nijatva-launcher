@@ -55,6 +55,10 @@ class LauncherPrefs(context: Context) {
     var transition by mutableIntStateOf(prefs.getInt(KEY_TRANSITION, 0).coerceIn(0, TRANSITIONS.size - 1))
         private set
 
+    /** Raw package names under each row in the drawer. Off by default: they are noise. */
+    var showPackageNames by mutableStateOf(prefs.getBoolean(KEY_PACKAGE_NAMES, false))
+        private set
+
     // ---------------------------------------------------------------- home layout
 
     /** Every layout change goes through here, so nothing half-applied is ever stored. */
@@ -136,6 +140,11 @@ class LauncherPrefs(context: Context) {
         prefs.edit().putInt(KEY_TRANSITION, transition).apply()
     }
 
+    fun setPackageNamesVisible(show: Boolean) {
+        showPackageNames = show
+        prefs.edit().putBoolean(KEY_PACKAGE_NAMES, show).apply()
+    }
+
     // ---------------------------------------------------------------- backup
 
     /** The whole of the user's setup, as JSON, for the backup file. */
@@ -151,6 +160,7 @@ class LauncherPrefs(context: Context) {
         .put("separateDrawer", separateDrawer)
         .put("enlargedFolders", enlargedFolders)
         .put("transition", transition)
+        .put("showPackageNames", showPackageNames)
         .toString(2)
 
     /**
@@ -186,6 +196,7 @@ class LauncherPrefs(context: Context) {
         val nextDrawer = root.optBoolean("separateDrawer", true)
         val nextEnlarged = root.optBoolean("enlargedFolders", true)
         val nextTransition = root.optInt("transition", 0).coerceIn(0, TRANSITIONS.size - 1)
+        val nextPackageNames = root.optBoolean("showPackageNames", false)
 
         layout = nextLayout.normalised()
         dock = nextDock.take(DOCK_MAX)
@@ -197,6 +208,7 @@ class LauncherPrefs(context: Context) {
         separateDrawer = nextDrawer
         enlargedFolders = nextEnlarged
         transition = nextTransition
+        showPackageNames = nextPackageNames
         prefs.edit()
             .putString(KEY_LAYOUT, layout.toJson().toString())
             .putString(KEY_DOCK, dock.joinToString(SEPARATOR))
@@ -208,6 +220,7 @@ class LauncherPrefs(context: Context) {
             .putBoolean(KEY_SEPARATE_DRAWER, separateDrawer)
             .putBoolean(KEY_ENLARGED_FOLDERS, enlargedFolders)
             .putInt(KEY_TRANSITION, transition)
+            .putBoolean(KEY_PACKAGE_NAMES, showPackageNames)
             .apply()
         return true
     }
@@ -261,6 +274,7 @@ class LauncherPrefs(context: Context) {
         private const val KEY_SEPARATE_DRAWER = "separateDrawer"
         private const val KEY_ENLARGED_FOLDERS = "enlargedFolders"
         private const val KEY_TRANSITION = "transition"
+        private const val KEY_PACKAGE_NAMES = "showPackageNames"
         private const val SEPARATOR = "\n"
 
         /** Bumped only when the shape changes; a restore of a newer file is refused. */
