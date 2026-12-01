@@ -133,4 +133,44 @@
     <string name="edit_folder">फ़ोल्डर</string>
     <string name="edit_move">ले जाएँ</string>
     <string name="edit_hide">छिपाएँ</string>
+
+    <string name="settings_group_customise">अनुकूलित करें</string>
+    <string name="settings_group_layout">लेआउट</string>
+    <string name="settings_group_actions">पेज</string>
+    <string name="settings_page_home">होम स्क्रीन</string>
+    <string name="settings_page_home_note">ग्रिड, आइकन, पेज और जेस्चर</string>
+    <string name="settings_page_dock">डॉक</string>
+    <string name="settings_page_dock_note">दिखाना है या नहीं, और कितने ऐप</string>
+    <string name="settings_page_drawer">ऐप ड्रॉअर</string>
+    <string name="settings_page_drawer_note">हर पंक्ति में क्या दिखे</string>
+    <string name="settings_page_folders">फ़ोल्डर</string>
+    <string name="settings_page_folders_note">फ़ोल्डर कैसा दिखे और कैसे खुले</string>
+    <string name="settings_page_search">खोज बार</string>
+    <string name="settings_page_search_note">खोज का तरीका और वेब नतीजे</string>
+    <string name="settings_page_gestures">जेस्चर</string>
+    <string name="settings_page_gestures_note">टैप या स्वाइप से क्या हो</string>
+    <string name="settings_columns_label">कॉलम</string>
+    <string name="settings_rows_label">पंक्तियाँ</string>
+    <string name="settings_icon_size">आइकन का आकार</string>
+    <string name="settings_page_indicator">पेज संकेतक</string>
+    <string name="settings_page_indicator_note">ग्रिड के नीचे बिंदु</string>
+    <string name="settings_lock_layout">होम स्क्रीन लॉक करें</string>
+    <string name="settings_lock_layout_note">आइकन हिलना या बदलना बंद</string>
+    <string name="settings_clear_home">होम स्क्रीन खाली करें</string>
+    <string name="settings_clear_home_note">पेजों से सारे ऐप और फ़ोल्डर हटा देता है</string>
+    <string name="settings_clear_home_confirm">होम पेजों से सारे ऐप और फ़ोल्डर हट जाएँगे। ऐप इंस्टॉल रहेंगे। यह वापस नहीं होगा।</string>
+    <string name="settings_show_dock">डॉक दिखाएँ</string>
+    <string name="settings_show_dock_note">नीचे ऐप की पंक्ति</string>
+    <string name="settings_dock_count">डॉक के ऐप</string>
+    <string name="settings_dock_count_note">कम आइकन = हर एक के लिए ज़्यादा जगह</string>
+    <string name="settings_drawer_note">ड्रॉअर हमेशा वर्णमाला क्रम में रहता है, दाईं ओर A–Z पट्टी के साथ।</string>
+    <string name="settings_folders_note">बड़े फ़ोल्डर के अंदर आइकन पर टैप करें तो वह ऐप खुलेगा; फ़ोल्डर पर टैप करें तो पूरा फ़ोल्डर।</string>
+    <string name="settings_search_note">खोज हमेशा इस डिवाइस के ऐप देखती है। वेब खोज एक अलग पंक्ति है जिस पर आप टैप करते हैं।</string>
+    <string name="settings_gestures_note">स्वाइप होम स्क्रीन पर काम करते हैं, ग्रिड के अंदर नहीं।</string>
+    <string name="gesture_double_tap">डबल टैप</string>
+    <string name="gesture_swipe_up">ऊपर स्वाइप</string>
+    <string name="gesture_swipe_down">नीचे स्वाइप</string>
+    <string name="gesture_nothing">कुछ नहीं</string>
+    <string name="gesture_search">खोज</string>
+    <string name="gesture_drawer">ड्रॉअर</string>
 </resources>

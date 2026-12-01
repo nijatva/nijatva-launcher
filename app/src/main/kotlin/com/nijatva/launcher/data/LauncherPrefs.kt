@@ -59,6 +59,34 @@ class LauncherPrefs(context: Context) {
     var showPackageNames by mutableStateOf(prefs.getBoolean(KEY_PACKAGE_NAMES, false))
         private set
 
+    /** Freezes the home grid: no drag, no edit. */
+    var lockLayout by mutableStateOf(prefs.getBoolean(KEY_LOCK_LAYOUT, false))
+        private set
+
+    /** Icon scale on the home grid, percent. */
+    var iconSize by mutableIntStateOf(prefs.getInt(KEY_ICON_SIZE, 100).coerceIn(MIN_ICON_SIZE, MAX_ICON_SIZE))
+        private set
+
+    /** The dots under the grid. Off leaves the row for the edit button only. */
+    var showPageIndicator by mutableStateOf(prefs.getBoolean(KEY_PAGE_INDICATOR, true))
+        private set
+
+    var showDock by mutableStateOf(prefs.getBoolean(KEY_SHOW_DOCK, true))
+        private set
+
+    var dockCount by mutableIntStateOf(prefs.getInt(KEY_DOCK_COUNT, DOCK_MAX).coerceIn(MIN_DOCK, DOCK_MAX))
+        private set
+
+    /** Gesture actions: 0 nothing, 1 search, 2 drawer. */
+    var doubleTapAction by mutableIntStateOf(prefs.getInt(KEY_DOUBLE_TAP, 1))
+        private set
+
+    var swipeUpAction by mutableIntStateOf(prefs.getInt(KEY_SWIPE_UP, 2))
+        private set
+
+    var swipeDownAction by mutableIntStateOf(prefs.getInt(KEY_SWIPE_DOWN, 1))
+        private set
+
     // ---------------------------------------------------------------- home layout
 
     /** Every layout change goes through here, so nothing half-applied is ever stored. */
@@ -143,6 +171,46 @@ class LauncherPrefs(context: Context) {
     fun setPackageNamesVisible(show: Boolean) {
         showPackageNames = show
         prefs.edit().putBoolean(KEY_PACKAGE_NAMES, show).apply()
+    }
+
+    fun setLayoutLocked(lock: Boolean) {
+        lockLayout = lock
+        prefs.edit().putBoolean(KEY_LOCK_LAYOUT, lock).apply()
+    }
+
+    fun setIconScale(percent: Int) {
+        iconSize = percent.coerceIn(MIN_ICON_SIZE, MAX_ICON_SIZE)
+        prefs.edit().putInt(KEY_ICON_SIZE, iconSize).apply()
+    }
+
+    fun setPageIndicator(show: Boolean) {
+        showPageIndicator = show
+        prefs.edit().putBoolean(KEY_PAGE_INDICATOR, show).apply()
+    }
+
+    fun setDockVisible(show: Boolean) {
+        showDock = show
+        prefs.edit().putBoolean(KEY_SHOW_DOCK, show).apply()
+    }
+
+    fun setDockSize(count: Int) {
+        dockCount = count.coerceIn(MIN_DOCK, DOCK_MAX)
+        prefs.edit().putInt(KEY_DOCK_COUNT, dockCount).apply()
+    }
+
+    fun setDoubleTap(action: Int) {
+        doubleTapAction = action
+        prefs.edit().putInt(KEY_DOUBLE_TAP, action).apply()
+    }
+
+    fun setSwipeUp(action: Int) {
+        swipeUpAction = action
+        prefs.edit().putInt(KEY_SWIPE_UP, action).apply()
+    }
+
+    fun setSwipeDown(action: Int) {
+        swipeDownAction = action
+        prefs.edit().putInt(KEY_SWIPE_DOWN, action).apply()
     }
 
     // ---------------------------------------------------------------- backup
@@ -275,6 +343,14 @@ class LauncherPrefs(context: Context) {
         private const val KEY_ENLARGED_FOLDERS = "enlargedFolders"
         private const val KEY_TRANSITION = "transition"
         private const val KEY_PACKAGE_NAMES = "showPackageNames"
+        private const val KEY_LOCK_LAYOUT = "lockLayout"
+        private const val KEY_ICON_SIZE = "iconSize"
+        private const val KEY_PAGE_INDICATOR = "pageIndicator"
+        private const val KEY_SHOW_DOCK = "showDock"
+        private const val KEY_DOCK_COUNT = "dockCount"
+        private const val KEY_DOUBLE_TAP = "doubleTap"
+        private const val KEY_SWIPE_UP = "swipeUp"
+        private const val KEY_SWIPE_DOWN = "swipeDown"
         private const val SEPARATOR = "\n"
 
         /** Bumped only when the shape changes; a restore of a newer file is refused. */
@@ -293,5 +369,14 @@ class LauncherPrefs(context: Context) {
 
         /** Five icons across a phone is the most that stays a dock and not a second grid. */
         const val DOCK_MAX = 5
+        const val MIN_DOCK = 3
+
+        const val MIN_ICON_SIZE = 70
+        const val MAX_ICON_SIZE = 130
+
+        /** Gesture action ids, shared by the three gesture settings. */
+        const val ACTION_NOTHING = 0
+        const val ACTION_SEARCH = 1
+        const val ACTION_DRAWER = 2
     }
 }

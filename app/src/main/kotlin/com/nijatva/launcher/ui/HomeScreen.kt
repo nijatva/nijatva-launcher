@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -68,6 +69,7 @@ import androidx.compose.ui.unit.dp
 import com.nijatva.launcher.R
 import com.nijatva.launcher.data.AppEntry
 import com.nijatva.launcher.data.HomeItem
+import com.nijatva.launcher.data.LauncherPrefs
 import com.nijatva.launcher.data.LauncherState
 import kotlin.math.abs
 
@@ -122,16 +124,35 @@ fun HomeScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .pointerInput(separate) {
+            .pointerInput(state.prefs.swipeUpAction, state.prefs.swipeDownAction, separate) {
                 detectVerticalDragGestures(
                     onDragStart = { drag = 0f },
                     onDragEnd = {
-                        if (separate && drag <= -SWIPE_THRESHOLD) onOpenDrawer()
-                        if (drag >= SWIPE_THRESHOLD) onOpenSearch()
+                        val action = if (drag <= -SWIPE_THRESHOLD) {
+                            state.prefs.swipeUpAction
+                        } else if (drag >= SWIPE_THRESHOLD) {
+                            state.prefs.swipeDownAction
+                        } else {
+                            LauncherPrefs.ACTION_NOTHING
+                        }
+                        when (action) {
+                            LauncherPrefs.ACTION_SEARCH -> onOpenSearch()
+                            LauncherPrefs.ACTION_DRAWER -> if (separate) onOpenDrawer()
+                        }
                         drag = 0f
                     },
                     onDragCancel = { drag = 0f },
                 ) { _, amount -> drag += amount }
+            }
+            .pointerInput(state.prefs.doubleTapAction) {
+                detectTapGestures(
+                    onDoubleTap = {
+                        when (state.prefs.doubleTapAction) {
+                            LauncherPrefs.ACTION_SEARCH -> onOpenSearch()
+                            LauncherPrefs.ACTION_DRAWER -> if (separate) onOpenDrawer()
+                        }
+                    },
+                )
             }
             .padding(horizontal = 16.dp),
     ) {
@@ -168,6 +189,8 @@ fun HomeScreen(
                 rows = state.prefs.rows,
                 showLabels = state.prefs.showLabels,
                 enlargedFolders = state.prefs.enlargedFolders,
+                iconScale = state.prefs.iconSize,
+                locked = state.prefs.lockLayout,
                 forceAllApps = !separate,
                 editMode = editMode,
                 selected = selected,
@@ -201,6 +224,8 @@ fun HomeScreen(
             PageDots(
                 count = pageCount,
                 current = pagerState.currentPage,
+                showDots = state.prefs.showPageIndicator,
+                locked = state.prefs.lockLayout,
                 editMode = editMode,
                 onEditToggle = {
                     editMode = !editMode
@@ -246,14 +271,16 @@ fun HomeScreen(
             if (separate) {
                 AllAppsBar(count = state.visibleApps().size, onClick = onOpenDrawer)
             }
-            Dock(
-                state = state,
-                onOpen = { openApp(context, state, it) },
-                onLongClick = {
-                    actionSource = AppSource.DOCK
-                    actionTarget = it
-                },
-            )
+            if (state.prefs.showDock) {
+                Dock(
+                    state = state,
+                    onOpen = { openApp(context, state, it) },
+                    onLongClick = {
+                        actionSource = AppSource.DOCK
+                        actionTarget = it
+                    },
+                )
+            }
         }
         Spacer(modifier = Modifier.height(8.dp))
     }
@@ -306,6 +333,8 @@ private fun HomePage(
     rows: Int,
     showLabels: Boolean,
     enlargedFolders: Boolean,
+    iconScale: Int,
+    locked: Boolean,
     forceAllApps: Boolean,
     editMode: Boolean,
     selected: Set<String>,
@@ -371,8 +400,8 @@ private fun HomePage(
             columns = GridCells.Fixed(columns),
             modifier = Modifier
                 .fillMaxSize()
-                .pointerInput(pageIndex, editMode) {
-                    if (editMode) return@pointerInput
+                .pointerInput(pageIndex, editMode, locked) {
+                    if (editMode || locked) return@pointerInput
                     detectDragGesturesAfterLongPress(
                         onDragStart = { offset ->
                             pointer = offset
@@ -429,7 +458,7 @@ private fun HomePage(
                         AppTile(
                             entry = tile.entry,
                             showLabel = showLabels,
-                            iconSize = iconSize,
+                            iconSize = 52.dp * (iconScale / 100f),
                             onClick = {
                                 if (editMode) onToggleSelect(tile.entry.key) else onOpenApp(tile.entry)
                             },
@@ -699,6 +728,8 @@ private fun MoveDialog(pageCount: Int, onDismiss: () -> Unit, onPick: (Int) -> U
 private fun PageDots(
     count: Int,
     current: Int,
+    showDots: Boolean,
+    locked: Boolean,
     editMode: Boolean,
     onEditToggle: () -> Unit,
     onAddPage: () -> Unit,
@@ -708,7 +739,7 @@ private fun PageDots(
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        for (index in 0 until count) {
+        if (showDots) for (index in 0 until count) {
             Box(
                 modifier = Modifier
                     .padding(horizontal = 3.dp)
@@ -723,7 +754,7 @@ private fun PageDots(
                     ),
             )
         }
-        IconButton(onClick = onEditToggle, modifier = Modifier.size(32.dp)) {
+        if (!locked) IconButton(onClick = onEditToggle, modifier = Modifier.size(32.dp)) {
             Icon(
                 imageVector = Icons.Default.Edit,
                 contentDescription = stringResource(R.string.edit_mode),

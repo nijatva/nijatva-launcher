@@ -3,10 +3,9 @@ package com.nijatva.launcher.ui
 import android.appwidget.AppWidgetHost
 import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,40 +15,43 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.nijatva.launcher.R
-import com.nijatva.launcher.data.LauncherPrefs
 import com.nijatva.launcher.data.LauncherState
 import com.nijatva.signature.Signature
 import java.io.IOException
 
+private const val PAGE_HUB = 0
+private const val PAGE_HOME = 1
+private const val PAGE_DOCK = 2
+private const val PAGE_DRAWER = 3
+private const val PAGE_FOLDERS = 4
+private const val PAGE_SEARCH = 5
+private const val PAGE_GESTURES = 6
+
 /**
- * Settings, in five groups that each appear once:
- * General · Home screen and grid · Visuals · Search and widgets · Privacy and backup.
+ * Settings: a hub, and one page per thing you can change.
  *
- * The screen is one scrolling Column rather than a lazy list: every row here is a handful
- * of views, and a lazy list is what turns a re-composition into a duplicated section.
+ * The hub is a plain scrolling Column, not a lazy list — every row here is a handful of
+ * views, and a lazy list is what turns a re-composition into a duplicated section.
  */
 @Composable
 fun SettingsScreen(
@@ -58,6 +60,36 @@ fun SettingsScreen(
     isDefaultHome: Boolean,
     onOpenHomeSettings: () -> Unit,
     onBack: () -> Unit,
+) {
+    var page by remember { mutableIntStateOf(PAGE_HUB) }
+    BackHandler(enabled = page != PAGE_HUB) { page = PAGE_HUB }
+
+    when (page) {
+        PAGE_HOME -> HomeScreenSettingsPage(state) { page = PAGE_HUB }
+        PAGE_DOCK -> DockSettingsPage(state) { page = PAGE_HUB }
+        PAGE_DRAWER -> DrawerSettingsPage(state) { page = PAGE_HUB }
+        PAGE_FOLDERS -> FoldersSettingsPage(state) { page = PAGE_HUB }
+        PAGE_SEARCH -> SearchSettingsPage(state) { page = PAGE_HUB }
+        PAGE_GESTURES -> GesturesSettingsPage(state) { page = PAGE_HUB }
+        else -> SettingsHub(
+            state = state,
+            widgetHost = widgetHost,
+            isDefaultHome = isDefaultHome,
+            onOpenHomeSettings = onOpenHomeSettings,
+            onBack = onBack,
+            onOpenPage = { page = it },
+        )
+    }
+}
+
+@Composable
+private fun SettingsHub(
+    state: LauncherState,
+    widgetHost: AppWidgetHost,
+    isDefaultHome: Boolean,
+    onOpenHomeSettings: () -> Unit,
+    onBack: () -> Unit,
+    onOpenPage: (Int) -> Unit,
 ) {
     val context = LocalContext.current
     val hidden = state.hiddenApps()
@@ -127,7 +159,7 @@ fun SettingsScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp),
         ) {
-            // ---- 1. General
+            // ---- default home
             SectionHeader(text = stringResource(R.string.settings_group_general))
             NavRow(
                 title = stringResource(R.string.settings_set_home),
@@ -137,127 +169,42 @@ fun SettingsScreen(
                 onClick = onOpenHomeSettings,
             )
 
-            // ---- 2. Home screen and grid
-            Spacer(modifier = Modifier.height(24.dp))
-            SectionHeader(text = stringResource(R.string.settings_group_home))
-            Text(
-                text = stringResource(R.string.settings_grid_note),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (value in LauncherPrefs.MIN_COLUMNS..LauncherPrefs.MAX_COLUMNS) {
-                    FilterChip(
-                        selected = state.prefs.columns == value,
-                        onClick = { state.prefs.setColumnCount(value) },
-                        label = { Text(text = value.toString()) },
-                    )
-                }
-            }
-            Text(
-                text = stringResource(R.string.settings_columns, state.prefs.columns),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 6.dp),
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                text = stringResource(R.string.settings_rows_note),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (value in LauncherPrefs.MIN_ROWS..LauncherPrefs.MAX_ROWS) {
-                    FilterChip(
-                        selected = state.prefs.rows == value,
-                        onClick = { state.prefs.setRowCount(value) },
-                        label = { Text(text = value.toString()) },
-                    )
-                }
-            }
-            Text(
-                text = stringResource(R.string.settings_rows, state.prefs.rows),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 6.dp),
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-            ToggleRow(
-                title = stringResource(R.string.settings_separate_drawer),
-                caption = stringResource(R.string.settings_separate_drawer_note),
-                checked = state.prefs.separateDrawer,
-                onChange = { state.prefs.setSeparateDrawerMode(it) },
-            )
-            ToggleRow(
-                title = stringResource(R.string.settings_labels),
-                caption = stringResource(R.string.settings_labels_note),
-                checked = state.prefs.showLabels,
-                onChange = { state.prefs.setLabelsVisible(it) },
-            )
-            ToggleRow(
-                title = stringResource(R.string.settings_enlarged_folders),
-                caption = stringResource(R.string.settings_enlarged_folders_note),
-                checked = state.prefs.enlargedFolders,
-                onChange = { state.prefs.setLargeFolders(it) },
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                text = stringResource(R.string.settings_pages_note, state.prefs.layout.pages.size),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = {
-                    state.prefs.updateLayout(state.prefs.layout.withPageAdded())
-                }) {
-                    Text(text = stringResource(R.string.page_add))
-                }
-                TextButton(
-                    onClick = {
-                        val layout = state.prefs.layout
-                        state.prefs.updateLayout(layout.withPageRemoved(layout.pages.size - 1))
-                    },
-                    enabled = state.prefs.layout.pages.size > 1,
-                ) {
-                    Text(text = stringResource(R.string.page_remove))
-                }
-            }
-
-            // ---- 3. Visuals
-            Spacer(modifier = Modifier.height(24.dp))
-            SectionHeader(text = stringResource(R.string.settings_group_visuals))
-            Text(
-                text = stringResource(R.string.settings_transition_note),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                LauncherPrefs.TRANSITIONS.forEachIndexed { index, name ->
-                    FilterChip(
-                        selected = state.prefs.transition == index,
-                        onClick = { state.prefs.setTransitionStyle(index) },
-                        label = { Text(text = name) },
-                    )
-                }
-            }
+            // ---- one entry per page
+            Spacer(modifier = Modifier.height(20.dp))
+            SectionHeader(text = stringResource(R.string.settings_group_customise))
             NavRow(
-                title = stringResource(R.string.settings_appearance),
-                caption = stringResource(R.string.settings_appearance_note),
-                onClick = { context.startActivity(Signature.appearance(context)) },
+                title = stringResource(R.string.settings_page_home),
+                caption = stringResource(R.string.settings_page_home_note),
+                onClick = { onOpenPage(PAGE_HOME) },
+            )
+            NavRow(
+                title = stringResource(R.string.settings_page_dock),
+                caption = stringResource(R.string.settings_page_dock_note),
+                onClick = { onOpenPage(PAGE_DOCK) },
+            )
+            NavRow(
+                title = stringResource(R.string.settings_page_drawer),
+                caption = stringResource(R.string.settings_page_drawer_note),
+                onClick = { onOpenPage(PAGE_DRAWER) },
+            )
+            NavRow(
+                title = stringResource(R.string.settings_page_folders),
+                caption = stringResource(R.string.settings_page_folders_note),
+                onClick = { onOpenPage(PAGE_FOLDERS) },
+            )
+            NavRow(
+                title = stringResource(R.string.settings_page_search),
+                caption = stringResource(R.string.settings_page_search_note),
+                onClick = { onOpenPage(PAGE_SEARCH) },
+            )
+            NavRow(
+                title = stringResource(R.string.settings_page_gestures),
+                caption = stringResource(R.string.settings_page_gestures_note),
+                onClick = { onOpenPage(PAGE_GESTURES) },
             )
 
-            // ---- 4. Search and widgets
-            Spacer(modifier = Modifier.height(24.dp))
+            // ---- widgets and appearance
+            Spacer(modifier = Modifier.height(20.dp))
             SectionHeader(text = stringResource(R.string.settings_group_search))
             NavRow(
                 title = stringResource(R.string.widget_add),
@@ -283,21 +230,14 @@ fun SettingsScreen(
                     }
                 }
             }
-            ToggleRow(
-                title = stringResource(R.string.settings_web_search),
-                caption = stringResource(R.string.settings_web_search_note),
-                checked = state.prefs.webSearch,
-                onChange = { state.prefs.setWebSearchEnabled(it) },
-            )
-            ToggleRow(
-                title = stringResource(R.string.settings_show_package_names),
-                caption = stringResource(R.string.settings_show_package_names_note),
-                checked = state.prefs.showPackageNames,
-                onChange = { state.prefs.setPackageNamesVisible(it) },
+            NavRow(
+                title = stringResource(R.string.settings_appearance),
+                caption = stringResource(R.string.settings_appearance_note),
+                onClick = { context.startActivity(Signature.appearance(context)) },
             )
 
-            // ---- 5. Privacy and backup
-            Spacer(modifier = Modifier.height(24.dp))
+            // ---- privacy and backup
+            Spacer(modifier = Modifier.height(20.dp))
             SectionHeader(text = stringResource(R.string.settings_group_privacy))
             Text(
                 text = stringResource(R.string.settings_hidden_note),
@@ -367,37 +307,5 @@ fun SettingsScreen(
             onDismiss = { showWidgetPicker = false },
             onBound = { id -> state.widgets.add(id) },
         )
-    }
-}
-
-/** Label, caption and a switch — the shape every on/off setting in this screen takes. */
-@Composable
-private fun ToggleRow(
-    title: String,
-    caption: String,
-    checked: Boolean,
-    onChange: (Boolean) -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .clickable { onChange(!checked) }
-            .padding(horizontal = 4.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
-            Text(
-                text = caption,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Switch(checked = checked, onCheckedChange = onChange)
     }
 }

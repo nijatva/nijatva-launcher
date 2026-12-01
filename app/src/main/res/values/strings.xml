@@ -145,4 +145,45 @@
     <string name="edit_folder">Folder</string>
     <string name="edit_move">Move</string>
     <string name="edit_hide">Hide</string>
+
+    <!-- v0.4 settings pages -->
+    <string name="settings_group_customise">Customise</string>
+    <string name="settings_group_layout">Layout</string>
+    <string name="settings_group_actions">Pages</string>
+    <string name="settings_page_home">Home screen</string>
+    <string name="settings_page_home_note">Grid, icons, pages and gestures</string>
+    <string name="settings_page_dock">Dock</string>
+    <string name="settings_page_dock_note">Show it, and how many apps it holds</string>
+    <string name="settings_page_drawer">App drawer</string>
+    <string name="settings_page_drawer_note">What each row shows</string>
+    <string name="settings_page_folders">Folders</string>
+    <string name="settings_page_folders_note">How a folder looks and opens</string>
+    <string name="settings_page_search">Search bar</string>
+    <string name="settings_page_search_note">Search behaviour and web results</string>
+    <string name="settings_page_gestures">Gestures</string>
+    <string name="settings_page_gestures_note">What a tap or a swipe does</string>
+    <string name="settings_columns_label">Columns</string>
+    <string name="settings_rows_label">Rows</string>
+    <string name="settings_icon_size">Icon size</string>
+    <string name="settings_page_indicator">Page indicator</string>
+    <string name="settings_page_indicator_note">Dots under the grid</string>
+    <string name="settings_lock_layout">Lock home screen</string>
+    <string name="settings_lock_layout_note">Stops icons being moved or edited</string>
+    <string name="settings_clear_home">Clear home screen</string>
+    <string name="settings_clear_home_note">Removes every app and folder from the pages</string>
+    <string name="settings_clear_home_confirm">Every app and folder comes off the home pages. The apps themselves stay installed. This cannot be undone.</string>
+    <string name="settings_show_dock">Show dock</string>
+    <string name="settings_show_dock_note">The row of apps at the bottom</string>
+    <string name="settings_dock_count">Dock apps</string>
+    <string name="settings_dock_count_note">Fewer icons leave more room for each one</string>
+    <string name="settings_drawer_note">The drawer is always alphabetical, with an A–Z strip on the right.</string>
+    <string name="settings_folders_note">Tap an icon inside a large folder to open that app; tap the folder to see everything in it.</string>
+    <string name="settings_search_note">Search always looks at apps on this device. Web search is one extra row you tap.</string>
+    <string name="settings_gestures_note">Swipes work on the home screen, not inside the grid.</string>
+    <string name="gesture_double_tap">Double tap</string>
+    <string name="gesture_swipe_up">Swipe up</string>
+    <string name="gesture_swipe_down">Swipe down</string>
+    <string name="gesture_nothing">Nothing</string>
+    <string name="gesture_search">Search</string>
+    <string name="gesture_drawer">Drawer</string>
 </resources>
