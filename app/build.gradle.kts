@@ -78,6 +78,6 @@ dependencies {
     implementation("androidx.compose.material:material-icons-core")
 
     // The home layout is plain Kotlin, so it is tested on the JVM without a device.
-        testImplementation("org.json:json:20240303")
-
+            testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
 }
