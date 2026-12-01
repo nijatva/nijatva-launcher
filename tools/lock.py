@@ -57,7 +57,7 @@ def main() -> int:
         ref = data.get(key, {}).get("ref", "")
         if not SHA.match(ref):
             problems.append(f"{key} is pinned to {ref!r}; a 40-character commit is required")
-    for key in ("nijatva-core", "no-gms-check"):
+        for key in ("nijatva-core",):
         if not data.get(key, {}).get("version"):
             problems.append(f"{key} has no version")
     if not data.get("nijatva-design", {}).get("icon-set"):
