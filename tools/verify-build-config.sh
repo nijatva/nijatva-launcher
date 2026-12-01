@@ -17,7 +17,7 @@ fi
 apk=$(ls app/build/outputs/apk/release/*.apk 2>/dev/null | head -1 || true)
 if [[ -n "$apk" ]]; then
   bt="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}/build-tools/35.0.0"
-  target=$("$bt/aapt2" dump badging "$apk" | grep -o 'targetSdkVersion:[0-9]*' | head -1 | cut -d: -f2)
+    target=$("$bt/aapt2" dump badging "$apk" | grep -o "targetSdkVersion:'[0-9]*'" | head -1 | tr -dc '0-9')
   pkg=$("$bt/aapt2" dump badging "$apk" | grep -o "package: name='[^']*'" | cut -d"'" -f2)
   [[ "${target:-0}" -ge 34 ]] || note "built APK has targetSdk ${target:-unknown}, needs >= 34"
   [[ "$pkg" != *.debug ]] || note "built release APK has a .debug applicationId"
