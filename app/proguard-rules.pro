@@ -9,11 +9,6 @@
 -keepclassmembers class * {
     @androidx.compose.runtime.Composable <methods>;
 }
-{% if ui_framework != 'compose' %}
-# ViewBinding generated classes are referenced from inflated layouts.
--keep class *Binding { *; }
-{% endif %}
-
 # Keep line numbers so a stack trace from a user is readable. Costs ~2% size.
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
