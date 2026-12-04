@@ -1,0 +1,60 @@
+# .github/workflows/debug-apk.yml
+#
+# A phone-installable APK on every push.
+#
+# This is NOT a release: it is debug-signed, needs no keystore, and is never published.
+# The release path stays exactly as build.yml defines it — a release still requires the
+# suite key (RELEASE-POLICY.md 3.2). This file exists so the app can be installed and
+# tested between releases.
+name: debug apk
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: debug-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  debug-apk:
+    name: debug apk (not a release)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880  # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c  # v6.4.1
+
+      - name: Make the wrapper executable
+        run: chmod +x gradlew
+
+      - name: Android platform and build tools
+        run: |
+          SDKMANAGER="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager"
+          [ -x "$SDKMANAGER" ] || SDKMANAGER="$(command -v sdkmanager)"
+          yes | "$SDKMANAGER" --install "platforms;android-35" "build-tools;35.0.0" > /dev/null
+
+      - name: assembleDebug
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
+        run: ./gradlew :app:assembleDebug --no-daemon
+
+      - name: Upload the debug APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: nijatva-launcher-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
