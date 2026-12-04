@@ -1,0 +1,15 @@
+# Changes here will be overwritten by Copier. Do not edit by hand.
+_commit: v1.0.0
+_src_path: /scratch/work/repos/nijatva-templates
+app_class: launcher
+app_name: Launcher
+design_ref: main
+gradle_distribution_sha256: ''
+icon_set: launcher
+package_prefix: com.nijatva
+qa_ref: main
+signing_cert_sha256: ''
+slug: launcher
+suite_ref: main
+ui_framework: compose
+version_name: 0.1.0

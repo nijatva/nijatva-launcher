@@ -1,0 +1,10 @@
+* text=auto eol=lf
+gradlew text eol=lf
+*.bat text eol=crlf
+*.jar binary
+docs/NIJATVA-SOURCES.lock.yml linguist-generated
+app/src/main/res/values/nj_strings.xml linguist-generated
+app/src/main/res/values-hi/nj_strings.xml linguist-generated
+app/src/main/res/values/colors.xml linguist-generated
+app/src/main/res/values-night/colors.xml linguist-generated
+app/src/main/res/values/dimens.xml linguist-generated

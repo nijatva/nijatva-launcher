@@ -1,0 +1,12 @@
+build/
+.gradle/
+local.properties
+.idea/
+*.iml
+.design/
+.venv/
+__pycache__/
+*.pyc
+nijatva-release.keystore
+*.keystore
+*.jks
