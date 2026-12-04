@@ -13,11 +13,13 @@ import android.content.Intent
  */
 object Vault {
 
-    const val PACKAGE = com.nijatva.vault.sdk.VaultClient.PACKAGE
+    const val PACKAGE = "com.nijatva.vault"
 
     /** True when the vault is installed. The shortcut is hidden when it is not. */
-    fun isInstalled(context: Context): Boolean =
-        com.nijatva.vault.sdk.VaultClient.isInstalled(context)
+    fun isInstalled(context: Context): Boolean = runCatching {
+        context.packageManager.getApplicationInfo(PACKAGE, 0)
+        true
+    }.getOrDefault(false)
 
     /**
      * True when the vault says it is unlocked right now.
@@ -26,7 +28,9 @@ object Vault {
      * the launcher sits in the background.
      */
     fun isUnlocked(context: Context): Boolean = try {
-        com.nijatva.vault.sdk.VaultClient.ping(context).getBoolean("unlocked", false)
+        val uri = android.net.Uri.parse("content://$PACKAGE.status")
+        val answer = context.contentResolver.call(uri, "ping", null, null)
+        answer?.getBoolean("unlocked", false) ?: false
     } catch (failed: Exception) {
         false
     }

@@ -1450,7 +1450,7 @@ fun BackupSettingsPage(state: LauncherState, onBack: () -> Unit) {
             context.contentResolver.openInputStream(uri)?.use { stream ->
                 state.prefs.importJson(stream.readBytes().decodeToString())
             }
-        }.getOrDefault(false)
+        }.getOrNull() ?: false
         message = if (restored) "Backup restored" else "That file is not a Nijatva backup"
         if (restored) state.refresh()
     }
