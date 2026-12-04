@@ -39,6 +39,103 @@ class LauncherPrefs(context: Context) {
     var rows by mutableIntStateOf(prefs.getInt(KEY_ROWS, DEFAULT_ROWS).coerceIn(MIN_ROWS, MAX_ROWS))
         private set
 
+    /** Re-read every icon on each refresh instead of trusting the cache. */
+    var alwaysReloadIcons by mutableStateOf(prefs.getBoolean(KEY_ALWAYS_RELOAD, false))
+        private set
+
+    fun setAlwaysReload(on: Boolean) {
+        prefs.edit().putBoolean(KEY_ALWAYS_RELOAD, on).apply()
+        alwaysReloadIcons = on
+        if (on) IconPacks.clearCache()
+    }
+
+    /** A soft shadow behind each icon, for packs whose icons vanish on a dark wallpaper. */
+    var iconShadow by mutableStateOf(prefs.getBoolean(KEY_ICON_SHADOW, false))
+        private set
+
+    fun setIconShadow(on: Boolean) {
+        prefs.edit().putBoolean(KEY_ICON_SHADOW, on).apply()
+        iconShadow = on
+    }
+
+    /** Give apps the pack does not cover a rounded background, so the grid stays even. */
+    var reshapeUnthemed by mutableStateOf(prefs.getBoolean(KEY_RESHAPE, false))
+        private set
+
+    fun setReshapeUnthemed(on: Boolean) {
+        prefs.edit().putBoolean(KEY_RESHAPE, on).apply()
+        reshapeUnthemed = on
+    }
+
+    /** How light that background is, 0-100. */
+    var unthemedLightness by mutableIntStateOf(prefs.getInt(KEY_UNTHEMED_LIGHT, 28))
+        private set
+
+    fun setUnthemedLightness(value: Int) {
+        val clamped = value.coerceIn(0, 100)
+        prefs.edit().putInt(KEY_UNTHEMED_LIGHT, clamped).apply()
+        unthemedLightness = clamped
+    }
+
+    /** The icon pack in use, as its package name; blank means the app's own icon. */
+    var iconPack by mutableStateOf(prefs.getString(KEY_ICON_PACK, "").orEmpty())
+        private set
+
+    /** Everything the user changed, as one JSON object, for a backup file. */
+    fun exportJson(): String {
+        val root = JSONObject()
+        root.put("version", 1)
+        for ((key, value) in prefs.all) {
+            when (value) {
+                is String, is Boolean, is Int, is Long, is Float -> root.put(key, value)
+                is Set<*> -> root.put(key, JSONArray(value.toList()))
+            }
+        }
+        return root.toString(2)
+    }
+
+    /**
+     * Restores a backup.
+     *
+     * Unknown keys are ignored and a missing key simply keeps its current value, so a file
+     * from an older version restores what it can instead of failing outright.
+     */
+    fun importJson(text: String): Boolean {
+        val root = try {
+            JSONObject(text)
+        } catch (bad: Exception) {
+            return false
+        }
+        val editor = prefs.edit()
+        for (key in root.keys()) {
+            when (val value = root.get(key)) {
+                is Boolean -> editor.putBoolean(key, value)
+                is Int -> editor.putInt(key, value)
+                is Long -> editor.putLong(key, value)
+                is Double -> editor.putFloat(key, value.toFloat())
+                is String -> editor.putString(key, value)
+                is JSONArray -> {
+                    val set = HashSet<String>()
+                    for (index in 0 until value.length()) set.add(value.optString(index))
+                    editor.putStringSet(key, set)
+                }
+            }
+        }
+        editor.apply()
+
+        // Re-read the in-memory copies so the UI reflects the restored file at once.
+        layout = loadLayout()
+        dock = readList(KEY_DOCK)
+        hidden = readSet(KEY_HIDDEN)
+        return true
+    }
+
+    fun setIconPack(packageName: String) {
+        prefs.edit().putString(KEY_ICON_PACK, packageName).apply()
+        iconPack = packageName
+        IconPacks.clearCache()
+    }
+
     /** App names under the icons. Off is the "clean" look. */
     var showLabels by mutableStateOf(prefs.getBoolean(KEY_SHOW_LABELS, true))
         private set
@@ -61,6 +158,173 @@ class LauncherPrefs(context: Context) {
 
     /** Freezes the home grid: no drag, no edit. */
     var lockLayout by mutableStateOf(prefs.getBoolean(KEY_LOCK_LAYOUT, false))
+        private set
+
+    /** Icon corner radius, percent of half the size. 50 is a circle. */
+    var iconRadius by mutableIntStateOf(prefs.getInt(KEY_ICON_RADIUS, 22).coerceIn(0, 50))
+        private set
+
+    /** Accent palette: 0 follows the system, 1-8 are the presets. */
+    var accentPalette by mutableIntStateOf(prefs.getInt(KEY_ACCENT, 0).coerceIn(0, 8))
+        private set
+
+    /** Put newly installed apps on the home grid. */
+    var addNewApps by mutableStateOf(prefs.getBoolean(KEY_ADD_NEW, false))
+        private set
+
+    /** Search bar under the grid, or up beside the clock. */
+    var searchAtBottom by mutableStateOf(prefs.getBoolean(KEY_SEARCH_BOTTOM, true))
+        private set
+
+    /** A row of the apps you open most, above the grid. */
+    var showSuggestions by mutableStateOf(prefs.getBoolean(KEY_SUGGESTIONS, false))
+        private set
+
+    /** How many times each package was opened, for that row. */
+    var launchCounts by mutableStateOf(readCounts())
+        private set
+
+    /** Packages seen on the last refresh, so a new install can be spotted. */
+    var knownPackages by mutableStateOf(prefs.getStringSet(KEY_KNOWN, emptySet()) ?: emptySet())
+        private set
+
+    /** False until the welcome screen has been dismissed. */
+    var onboarded by mutableStateOf(prefs.getBoolean(KEY_ONBOARDED, false))
+        private set
+
+    /** Labels the user typed for an app, keyed by package. */
+    var customLabels by mutableStateOf(readLabels())
+        private set
+
+    /** How many icons a folder tile previews: 1 (1x1), 2 (2x2) or 3 (3x3). */
+    var folderPreview by mutableIntStateOf(prefs.getInt(KEY_FOLDER_PREVIEW, 2).coerceIn(1, 3))
+        private set
+
+    /** Translucent surfaces instead of flat ones, on the search bar, dock and folders. */
+    var frosted by mutableStateOf(prefs.getBoolean(KEY_FROSTED, false))
+        private set
+
+    /** Which engine the web row opens: 0 system, 1 DuckDuckGo, 2 Startpage, 3 custom. */
+    var searchEngine by mutableIntStateOf(prefs.getInt(KEY_SEARCH_ENGINE, 0).coerceIn(0, 3))
+        private set
+
+    /** The template for a custom engine, with %s where the query goes. */
+    var customSearchUrl by mutableStateOf(prefs.getString(KEY_CUSTOM_SEARCH, "") ?: "")
+        private set
+
+    /** The drawer as a grid of icons instead of a list of rows. */
+    var drawerGrid by mutableStateOf(prefs.getBoolean(KEY_DRAWER_GRID, false))
+        private set
+
+    /** Columns in the drawer grid. */
+    var drawerColumns by mutableIntStateOf(prefs.getInt(KEY_DRAWER_COLUMNS, 5).coerceIn(3, 6))
+        private set
+
+    /** Gesture actions for the horizontal swipes and the two pinches. */
+    var swipeLeftAction by mutableIntStateOf(prefs.getInt(KEY_SWIPE_LEFT, ACTION_NOTHING))
+        private set
+
+    var swipeRightAction by mutableIntStateOf(prefs.getInt(KEY_SWIPE_RIGHT, ACTION_NOTHING))
+        private set
+
+    var pinchInAction by mutableIntStateOf(prefs.getInt(KEY_PINCH_IN, ACTION_NOTHING))
+        private set
+
+    var pinchOutAction by mutableIntStateOf(prefs.getInt(KEY_PINCH_OUT, ACTION_NOTHING))
+        private set
+
+    /** Skip the page transitions entirely. */
+    var disableAnimations by mutableStateOf(prefs.getBoolean(KEY_NO_ANIM, false))
+        private set
+
+    /** Let the home screen follow the device rotation. */
+    var allowRotation by mutableStateOf(prefs.getBoolean(KEY_ROTATION, false))
+        private set
+
+    /** Dock icon scale, percent. Separate from the home grid so a dock can stay compact. */
+    var dockIconSize by mutableIntStateOf(prefs.getInt(KEY_DOCK_ICON, 100).coerceIn(70, 130))
+        private set
+
+    /** Show only the first row of app results in search. */
+    var limitSearchRow by mutableStateOf(prefs.getBoolean(KEY_LIMIT_ROW, false))
+        private set
+
+    /** Corner radius for widgets, percent. */
+    var widgetRadius by mutableIntStateOf(prefs.getInt(KEY_WIDGET_RADIUS, 16).coerceIn(0, 40))
+        private set
+
+    /** Page indicator drawn as short lines instead of dots. */
+    var linePagination by mutableStateOf(prefs.getBoolean(KEY_LINE_PAGINATION, false))
+        private set
+
+    /** Hide the system status bar while the launcher is in front. */
+    var hideStatusBar by mutableStateOf(prefs.getBoolean(KEY_HIDE_STATUS, false))
+        private set
+
+    /** Which sections the search screen shows. */
+    var searchApps by mutableStateOf(prefs.getBoolean(KEY_SEARCH_APPS, true))
+        private set
+
+    var searchShortcutsOn by mutableStateOf(prefs.getBoolean(KEY_SEARCH_SHORTCUTS, true))
+        private set
+
+    var searchCalc by mutableStateOf(prefs.getBoolean(KEY_SEARCH_CALC, true))
+        private set
+
+    /** Remember what was searched, for the recent list. */
+    var searchHistory by mutableStateOf(prefs.getBoolean(KEY_SEARCH_HISTORY, true))
+        private set
+
+    /** The last few queries, newest first, for the search screen's history. */
+    var recentQueries by mutableStateOf(readRecent())
+        private set
+
+    /** The app a gesture launches when it is set to Open app. */
+    var gestureApp by mutableStateOf(prefs.getString(KEY_GESTURE_APP, "") ?: "")
+        private set
+
+    /** Show the date inside the At a Glance card. */
+    var glanceDate by mutableStateOf(prefs.getBoolean(KEY_GLANCE_DATE, true))
+        private set
+
+    /** Show the time inside the At a Glance card. */
+    var glanceTime by mutableStateOf(prefs.getBoolean(KEY_GLANCE_TIME, false))
+        private set
+
+    /** A card above the clock with the charge state, instead of a line beside it. */
+    var glanceCard by mutableStateOf(prefs.getBoolean(KEY_GLANCE_CARD, false))
+        private set
+
+    /** Launcher-level preferred apps: category key to package name. */
+    var preferred by mutableStateOf(readPreferred())
+        private set
+
+    /** Battery and date next to the clock. No permission: the system broadcasts it. */
+    var showGlance by mutableStateOf(prefs.getBoolean(KEY_GLANCE, true))
+        private set
+
+    /** Search bar corner radius in dp, 0-26. */
+    var searchBarRadius by mutableIntStateOf(prefs.getInt(KEY_SEARCH_RADIUS, 26).coerceIn(0, 26))
+        private set
+
+    /** Search bar background opacity, percent. */
+    var searchBarOpacity by mutableIntStateOf(prefs.getInt(KEY_SEARCH_OPACITY, 100).coerceIn(0, 100))
+        private set
+
+    /** Whether the dock draws its own surface behind the icons. */
+    var dockBackground by mutableStateOf(prefs.getBoolean(KEY_DOCK_BACKGROUND, true))
+        private set
+
+    /** Extra space under the dock, percent of the base padding. */
+    var dockPadding by mutableIntStateOf(prefs.getInt(KEY_DOCK_PADDING, 100).coerceIn(0, 200))
+        private set
+
+    /** Notification badges. Off until the user grants notification access. */
+    var badgesEnabled by mutableStateOf(prefs.getBoolean(KEY_BADGES, false))
+        private set
+
+    /** App name scale under the icons, percent. */
+    var labelSize by mutableIntStateOf(prefs.getInt(KEY_LABEL_SIZE, 100).coerceIn(MIN_LABEL_SIZE, MAX_LABEL_SIZE))
         private set
 
     /** Icon scale on the home grid, percent. */
@@ -176,6 +440,294 @@ class LauncherPrefs(context: Context) {
     fun setLayoutLocked(lock: Boolean) {
         lockLayout = lock
         prefs.edit().putBoolean(KEY_LOCK_LAYOUT, lock).apply()
+    }
+
+    /** Remembers which app the user chose for a category, or forgets it on null. */
+    fun setPreferred(category: String, packageName: String?) {
+        val next = preferred.toMutableMap()
+        if (packageName == null) next.remove(category) else next[category] = packageName
+        preferred = next
+        val json = org.json.JSONObject()
+        for ((key, value) in next) json.put(key, value)
+        prefs.edit().putString(KEY_PREFERRED, json.toString()).apply()
+    }
+
+    fun preferredFor(category: String): String? = preferred[category]
+
+    private fun readPreferred(): Map<String, String> {
+        val raw = prefs.getString(KEY_PREFERRED, null) ?: return emptyMap()
+        return try {
+            val json = org.json.JSONObject(raw)
+            val map = LinkedHashMap<String, String>()
+            for (key in json.keys()) map[key] = json.getString(key)
+            map
+        } catch (bad: org.json.JSONException) {
+            emptyMap()
+        }
+    }
+
+    fun setCornerRadius(percent: Int) {
+        iconRadius = percent.coerceIn(0, 50)
+        prefs.edit().putInt(KEY_ICON_RADIUS, iconRadius).apply()
+    }
+
+    fun setPalette(index: Int) {
+        accentPalette = index.coerceIn(0, 8)
+        prefs.edit().putInt(KEY_ACCENT, accentPalette).apply()
+    }
+
+    fun setAddNewToHome(on: Boolean) {
+        addNewApps = on
+        prefs.edit().putBoolean(KEY_ADD_NEW, on).apply()
+    }
+
+    fun setSearchPosition(on: Boolean) {
+        searchAtBottom = on
+        prefs.edit().putBoolean(KEY_SEARCH_BOTTOM, on).apply()
+    }
+
+    fun setSuggestions(on: Boolean) {
+        showSuggestions = on
+        prefs.edit().putBoolean(KEY_SUGGESTIONS, on).apply()
+    }
+
+    /** Bumps the counter for one package and keeps the top twenty. */
+    fun recordLaunch(packageName: String) {
+        val next = launchCounts.toMutableMap()
+        next[packageName] = (next[packageName] ?: 0) + 1
+        val trimmed = next.entries.sortedByDescending { it.value }.take(20).associate { it.key to it.value }
+        launchCounts = trimmed
+        val json = org.json.JSONObject()
+        for ((key, value) in trimmed) json.put(key, value)
+        prefs.edit().putString(KEY_COUNTS, json.toString()).apply()
+    }
+
+    /** Remembers the packages present now, so the next refresh can tell what is new. */
+    fun rememberPackages(packages: Set<String>) {
+        knownPackages = packages
+        prefs.edit().putStringSet(KEY_KNOWN, packages).apply()
+    }
+
+    private fun readCounts(): Map<String, Int> {
+        val raw = prefs.getString(KEY_COUNTS, null) ?: return emptyMap()
+        return try {
+            val json = org.json.JSONObject(raw)
+            val map = LinkedHashMap<String, Int>()
+            for (key in json.keys()) map[key] = json.getInt(key)
+            map
+        } catch (bad: org.json.JSONException) {
+            emptyMap()
+        }
+    }
+
+    fun setWelcomed(done: Boolean) {
+        onboarded = done
+        prefs.edit().putBoolean(KEY_ONBOARDED, done).apply()
+    }
+
+    /** Renames an app in this launcher only, or clears the name on null. */
+    fun setCustomLabel(packageName: String, label: String?) {
+        val next = customLabels.toMutableMap()
+        if (label.isNullOrBlank()) next.remove(packageName) else next[packageName] = label.trim()
+        customLabels = next
+        val json = org.json.JSONObject()
+        for ((key, value) in next) json.put(key, value)
+        prefs.edit().putString(KEY_LABELS, json.toString()).apply()
+    }
+
+    fun labelFor(packageName: String): String? = customLabels[packageName]
+
+    private fun readLabels(): Map<String, String> {
+        val raw = prefs.getString(KEY_LABELS, null) ?: return emptyMap()
+        return try {
+            val json = org.json.JSONObject(raw)
+            val map = LinkedHashMap<String, String>()
+            for (key in json.keys()) map[key] = json.getString(key)
+            map
+        } catch (bad: org.json.JSONException) {
+            emptyMap()
+        }
+    }
+
+    fun setPreviewSize(columns: Int) {
+        folderPreview = columns.coerceIn(1, 3)
+        prefs.edit().putInt(KEY_FOLDER_PREVIEW, folderPreview).apply()
+    }
+
+    fun setFrostedLook(on: Boolean) {
+        frosted = on
+        prefs.edit().putBoolean(KEY_FROSTED, on).apply()
+    }
+
+    fun setSearchEngineChoice(index: Int) {
+        searchEngine = index.coerceIn(0, 3)
+        prefs.edit().putInt(KEY_SEARCH_ENGINE, searchEngine).apply()
+    }
+
+    fun setSearchUrl(url: String) {
+        customSearchUrl = url
+        prefs.edit().putString(KEY_CUSTOM_SEARCH, url).apply()
+    }
+
+    fun setGridDrawer(grid: Boolean) {
+        drawerGrid = grid
+        prefs.edit().putBoolean(KEY_DRAWER_GRID, grid).apply()
+    }
+
+    fun setGridColumns(count: Int) {
+        drawerColumns = count.coerceIn(3, 6)
+        prefs.edit().putInt(KEY_DRAWER_COLUMNS, drawerColumns).apply()
+    }
+
+    fun setCardGlance(card: Boolean) {
+        glanceCard = card
+        prefs.edit().putBoolean(KEY_GLANCE_CARD, card).apply()
+    }
+
+    fun setSwipeLeft(action: Int) {
+        swipeLeftAction = action
+        prefs.edit().putInt(KEY_SWIPE_LEFT, action).apply()
+    }
+
+    fun setSwipeRight(action: Int) {
+        swipeRightAction = action
+        prefs.edit().putInt(KEY_SWIPE_RIGHT, action).apply()
+    }
+
+    fun setPinchIn(action: Int) {
+        pinchInAction = action
+        prefs.edit().putInt(KEY_PINCH_IN, action).apply()
+    }
+
+    fun setPinchOut(action: Int) {
+        pinchOutAction = action
+        prefs.edit().putInt(KEY_PINCH_OUT, action).apply()
+    }
+
+    fun setAnimationsEnabled(on: Boolean) {
+        disableAnimations = !on
+        prefs.edit().putBoolean(KEY_NO_ANIM, !on).apply()
+    }
+
+    fun setRotationAllowed(on: Boolean) {
+        allowRotation = on
+        prefs.edit().putBoolean(KEY_ROTATION, on).apply()
+    }
+
+    fun setDockIconScale(percent: Int) {
+        dockIconSize = percent.coerceIn(70, 130)
+        prefs.edit().putInt(KEY_DOCK_ICON, dockIconSize).apply()
+    }
+
+    fun setOneRowLimit(on: Boolean) {
+        limitSearchRow = on
+        prefs.edit().putBoolean(KEY_LIMIT_ROW, on).apply()
+    }
+
+    fun setWidgetCornerRadius(percent: Int) {
+        widgetRadius = percent.coerceIn(0, 40)
+        prefs.edit().putInt(KEY_WIDGET_RADIUS, widgetRadius).apply()
+    }
+
+    fun setPaginationStyle(on: Boolean) {
+        linePagination = on
+        prefs.edit().putBoolean(KEY_LINE_PAGINATION, on).apply()
+    }
+
+    fun setStatusBarHidden(on: Boolean) {
+        hideStatusBar = on
+        prefs.edit().putBoolean(KEY_HIDE_STATUS, on).apply()
+    }
+
+    /** Records a query the user actually acted on, keeping the newest eight. */
+    fun setAppsInSearch(on: Boolean) {
+        searchApps = on
+        prefs.edit().putBoolean(KEY_SEARCH_APPS, on).apply()
+    }
+
+    fun setSearchShortcuts(on: Boolean) {
+        searchShortcutsOn = on
+        prefs.edit().putBoolean(KEY_SEARCH_SHORTCUTS, on).apply()
+    }
+
+    fun setSearchCalculator(on: Boolean) {
+        searchCalc = on
+        prefs.edit().putBoolean(KEY_SEARCH_CALC, on).apply()
+    }
+
+    fun setHistoryOn(on: Boolean) {
+        searchHistory = on
+        prefs.edit().putBoolean(KEY_SEARCH_HISTORY, on).apply()
+        if (!on) clearRecentQueries()
+    }
+
+    fun rememberQuery(query: String) {
+        if (!searchHistory) return
+        val trimmed = query.trim()
+        if (trimmed.isEmpty()) return
+        val next = (listOf(trimmed) + recentQueries.filterNot { it.equals(trimmed, true) }).take(8)
+        recentQueries = next
+        prefs.edit().putString(KEY_RECENT, next.joinToString("\u0001")).apply()
+    }
+
+    fun clearRecentQueries() {
+        recentQueries = emptyList()
+        prefs.edit().remove(KEY_RECENT).apply()
+    }
+
+    private fun readRecent(): List<String> {
+        val raw = prefs.getString(KEY_RECENT, null) ?: return emptyList()
+        return raw.split("\u0001").filter { it.isNotBlank() }
+    }
+
+    fun setGestureTarget(packageName: String) {
+        gestureApp = packageName
+        prefs.edit().putString(KEY_GESTURE_APP, packageName).apply()
+    }
+
+    fun setCardDate(show: Boolean) {
+        glanceDate = show
+        prefs.edit().putBoolean(KEY_GLANCE_DATE, show).apply()
+    }
+
+    fun setCardTime(show: Boolean) {
+        glanceTime = show
+        prefs.edit().putBoolean(KEY_GLANCE_TIME, show).apply()
+    }
+
+    fun setGlance(show: Boolean) {
+        showGlance = show
+        prefs.edit().putBoolean(KEY_GLANCE, show).apply()
+    }
+
+    fun setSearchRadius(radius: Int) {
+        searchBarRadius = radius.coerceIn(0, 26)
+        prefs.edit().putInt(KEY_SEARCH_RADIUS, searchBarRadius).apply()
+    }
+
+    fun setSearchOpacity(percent: Int) {
+        searchBarOpacity = percent.coerceIn(0, 100)
+        prefs.edit().putInt(KEY_SEARCH_OPACITY, searchBarOpacity).apply()
+    }
+
+    fun setDockBackgroundVisible(show: Boolean) {
+        dockBackground = show
+        prefs.edit().putBoolean(KEY_DOCK_BACKGROUND, show).apply()
+    }
+
+    fun setDockBottomPadding(percent: Int) {
+        dockPadding = percent.coerceIn(0, 200)
+        prefs.edit().putInt(KEY_DOCK_PADDING, dockPadding).apply()
+    }
+
+    fun setBadges(enabled: Boolean) {
+        badgesEnabled = enabled
+        prefs.edit().putBoolean(KEY_BADGES, enabled).apply()
+    }
+
+    fun setLabelScale(percent: Int) {
+        labelSize = percent.coerceIn(MIN_LABEL_SIZE, MAX_LABEL_SIZE)
+        prefs.edit().putInt(KEY_LABEL_SIZE, labelSize).apply()
     }
 
     fun setIconScale(percent: Int) {
@@ -345,6 +897,49 @@ class LauncherPrefs(context: Context) {
         private const val KEY_PACKAGE_NAMES = "showPackageNames"
         private const val KEY_LOCK_LAYOUT = "lockLayout"
         private const val KEY_ICON_SIZE = "iconSize"
+        private const val KEY_LABEL_SIZE = "labelSize"
+        private const val KEY_BADGES = "badgesEnabled"
+        private const val KEY_GLANCE = "showGlance"
+        private const val KEY_PREFERRED = "preferredApps"
+        private const val KEY_DRAWER_GRID = "drawerGrid"
+        private const val KEY_DRAWER_COLUMNS = "drawerColumns"
+        private const val KEY_GLANCE_CARD = "glanceCard"
+        private const val KEY_GESTURE_APP = "gestureApp"
+        private const val KEY_RECENT = "recentQueries"
+        private const val KEY_SEARCH_APPS = "searchApps"
+        private const val KEY_SEARCH_SHORTCUTS = "searchShortcutsOn"
+        private const val KEY_SEARCH_CALC = "searchCalc"
+        private const val KEY_SEARCH_HISTORY = "searchHistory"
+        private const val KEY_LINE_PAGINATION = "linePagination"
+        private const val KEY_SWIPE_LEFT = "swipeLeft"
+        private const val KEY_SWIPE_RIGHT = "swipeRight"
+        private const val KEY_PINCH_IN = "pinchIn"
+        private const val KEY_PINCH_OUT = "pinchOut"
+        private const val KEY_NO_ANIM = "disableAnimations"
+        private const val KEY_ROTATION = "allowRotation"
+        private const val KEY_WIDGET_RADIUS = "widgetRadius"
+        private const val KEY_DOCK_ICON = "dockIconSize"
+        private const val KEY_LIMIT_ROW = "limitSearchRow"
+        private const val KEY_HIDE_STATUS = "hideStatusBar"
+        private const val KEY_GLANCE_DATE = "glanceDate"
+        private const val KEY_GLANCE_TIME = "glanceTime"
+        private const val KEY_FOLDER_PREVIEW = "folderPreview"
+        private const val KEY_ONBOARDED = "onboarded"
+        private const val KEY_ICON_RADIUS = "iconRadius"
+        private const val KEY_ACCENT = "accentPalette"
+        private const val KEY_ADD_NEW = "addNewApps"
+        private const val KEY_SEARCH_BOTTOM = "searchAtBottom"
+        private const val KEY_SUGGESTIONS = "showSuggestions"
+        private const val KEY_COUNTS = "launchCounts"
+        private const val KEY_KNOWN = "knownPackages"
+        private const val KEY_LABELS = "customLabels"
+        private const val KEY_FROSTED = "frosted"
+        private const val KEY_SEARCH_ENGINE = "searchEngine"
+        private const val KEY_CUSTOM_SEARCH = "customSearchUrl"
+        private const val KEY_SEARCH_RADIUS = "searchBarRadius"
+        private const val KEY_SEARCH_OPACITY = "searchBarOpacity"
+        private const val KEY_DOCK_BACKGROUND = "dockBackground"
+        private const val KEY_DOCK_PADDING = "dockPadding"
         private const val KEY_PAGE_INDICATOR = "pageIndicator"
         private const val KEY_SHOW_DOCK = "showDock"
         private const val KEY_DOCK_COUNT = "dockCount"
@@ -373,10 +968,16 @@ class LauncherPrefs(context: Context) {
 
         const val MIN_ICON_SIZE = 70
         const val MAX_ICON_SIZE = 130
+        const val MIN_LABEL_SIZE = 70
+        const val MAX_LABEL_SIZE = 130
 
         /** Gesture action ids, shared by the three gesture settings. */
         const val ACTION_NOTHING = 0
         const val ACTION_SEARCH = 1
         const val ACTION_DRAWER = 2
+        const val ACTION_OPEN_APP = 3
+        const val ACTION_ASSISTANT = 4
+        const val ACTION_SLEEP = 5
+        const val ACTION_CAMERA = 6
     }
 }

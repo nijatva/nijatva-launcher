@@ -40,7 +40,18 @@ listener or usage access, and this app holds no permissions at all.
 
 ## Permissions
 
-None. The app declares no `uses-permission` at all.
+**None.** The manifest declares no `uses-permission`, exactly as in 0.5.
+
+Notification badges — the one feature that needs more than the launcher's own sandbox — are a
+bound `NotificationListenerService`, not a permission: the system binds it only after the user
+grants notification access in system settings, and the toggle is off until they do. It reads
+the package name and the count on each notification, never text, and keeps nothing on disk.
+
+When weather, usage-based rows or the wallpaper action arrive, their permission is added to
+the manifest and to the `launcher` class in `policy/app-class-permissions.json` on the same
+day — never declared ahead of the feature that uses it. That class exists so the suite's
+`utility` allow-list stays as strict as it was; `tools/check-permissions.py` enforces
+whichever class this app declares.
 
 Seeing which apps exist is done with package visibility, not `QUERY_ALL_PACKAGES`: the
 manifest asks for three intents — `MAIN`/`LAUNCHER`, `MAIN`/`HOME` and

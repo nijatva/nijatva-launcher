@@ -31,6 +31,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.nijatva.launcher.R
@@ -42,7 +44,7 @@ import com.nijatva.launcher.R
  * widget reaches the widget itself instead of a menu this launcher stole from it.
  */
 @Composable
-fun WidgetStrip(host: AppWidgetHost, ids: List<Int>) {
+fun WidgetStrip(host: AppWidgetHost, ids: List<Int>, cornerRadius: Int = 16) {
     val context = LocalContext.current
     val manager = remember(context) { AppWidgetManager.getInstance(context) }
 
@@ -50,7 +52,10 @@ fun WidgetStrip(host: AppWidgetHost, ids: List<Int>) {
         for (id in ids) {
             key(id) {
                 AndroidView(
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 72.dp)
+                        .clip(RoundedCornerShape(cornerRadius.dp)),
                     factory = { ctx -> widgetView(ctx, host, manager, id) },
                 )
             }

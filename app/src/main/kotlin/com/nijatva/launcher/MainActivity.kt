@@ -27,7 +27,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import com.nijatva.launcher.data.LauncherState
 import com.nijatva.launcher.ui.AppDrawer
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import com.nijatva.launcher.ui.OnboardingScreen
 import com.nijatva.launcher.ui.HomeScreen
+import com.nijatva.launcher.ui.LocalIconRadius
 import com.nijatva.launcher.ui.NijatvaTheme
 import com.nijatva.launcher.ui.SearchScreen
 import com.nijatva.launcher.ui.SettingsScreen
@@ -71,15 +75,72 @@ class MainActivity : ComponentActivity() {
             val tick = epoch.intValue
             val homeTick = homeRequests.intValue
             val dark = remember(tick) { SignatureTheme.isDark(activity) }
-            val accent = remember(tick) { SignatureTheme.accent(activity) }
+            val systemAccent = remember(tick) { SignatureTheme.accent(activity) }
+            val accent = remember(tick, state.prefs.accentPalette) {
+                val palette = com.nijatva.launcher.ui.AccentPalettes.forIndex(state.prefs.accentPalette)
+                palette ?: systemAccent
+            }
             val isDefaultHome = remember(tick) { state.isDefaultHome() }
 
             LaunchedEffect(Unit) { state.refresh() }
+
+            // The status bar can be hidden while the launcher is in front, and comes back
+            // the moment the user turns the switch off.
+            // Rotation is the activity's own setting, so it is applied here rather than in
+            // the theme. Portrait-only until the user asks otherwise.
+            LaunchedEffect(state.prefs.allowRotation) {
+                activity.requestedOrientation = if (state.prefs.allowRotation) {
+                    android.content.pm.ActivityInfo.SCREEN_ORIENTATION_USER
+                } else {
+                    android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                }
+            }
+
+            LaunchedEffect(state.prefs.hideStatusBar) {
+                val controller = androidx.core.view.WindowCompat.getInsetsController(
+                    activity.window,
+                    activity.window.decorView,
+                )
+                val bars = androidx.core.view.WindowInsetsCompat.Type.statusBars()
+                if (state.prefs.hideStatusBar) controller.hide(bars) else controller.show(bars)
+            }
             PackageChanges(onChange = { state.refresh() })
             LaunchedEffect(homeTick) { screen = SCREEN_HOME }
             BackHandler(enabled = screen != SCREEN_HOME) { screen = SCREEN_HOME }
 
+            // The welcome screen sits in front of everything until it is dismissed.
+            if (!state.prefs.onboarded) {
+                val restore = rememberLauncherForActivityResult(
+                    ActivityResultContracts.OpenDocument(),
+                ) { uri ->
+                    if (uri != null) {
+                        runCatching {
+                            context.contentResolver.openInputStream(uri)?.bufferedReader()?.use {
+                                state.prefs.restore(it.readText())
+                            }
+                        }
+                    }
+                    state.prefs.setWelcomed(true)
+                }
+                NijatvaTheme(dark = dark, accent = accent) {
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = MaterialTheme.colorScheme.background,
+                    ) {
+                        OnboardingScreen(
+                            onGetStarted = { state.prefs.setWelcomed(true) },
+                            onRestore = { restore.launch(arrayOf("application/json", "text/plain", "*/*")) },
+                            onSkip = { state.prefs.setWelcomed(true) },
+                        )
+                    }
+                }
+                return@setContent
+            }
+
             NijatvaTheme(dark = dark, accent = accent) {
+                androidx.compose.runtime.CompositionLocalProvider(
+                    LocalIconRadius provides state.prefs.iconRadius,
+                ) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background,
@@ -114,6 +175,7 @@ class MainActivity : ComponentActivity() {
                             onOpenSearch = { screen = SCREEN_SEARCH },
                         )
                     }
+                }
                 }
             }
         }

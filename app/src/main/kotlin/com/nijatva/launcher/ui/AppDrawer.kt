@@ -14,6 +14,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material3.Surface
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items as listItems
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -24,6 +28,8 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,14 +42,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nijatva.launcher.R
 import com.nijatva.launcher.data.AppEntry
 import com.nijatva.launcher.data.LauncherState
+import com.nijatva.launcher.notifications.BadgeStore
 import kotlinx.coroutines.launch
 
 private const val FILTER_ALL = 0
@@ -56,6 +66,7 @@ private const val FILTER_NIJATVA = 1
  * letter strip on the right jumps through a long list.
  */
 @Composable
+@OptIn(ExperimentalMaterial3Api::class)
 fun AppDrawer(
     state: LauncherState,
     onBack: () -> Unit,
@@ -65,6 +76,7 @@ fun AppDrawer(
     var filter by remember { mutableIntStateOf(FILTER_ALL) }
     var profileIndex by remember { mutableIntStateOf(0) }
     var actionTarget by remember { mutableStateOf<AppEntry?>(null) }
+    var suiteOpen by remember { mutableStateOf(false) }
 
     val profiles = remember(state.apps) { state.profiles() }
     val activeProfile = profiles.getOrNull(profileIndex) ?: Process.myUserHandle()
@@ -72,6 +84,7 @@ fun AppDrawer(
     val nijatva = base.filter { it.isNijatva }
     val shown = if (filter == FILTER_NIJATVA) nijatva else base
 
+    val haptics = LocalHapticFeedback.current
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val letters = remember(shown) {
@@ -104,6 +117,34 @@ fun AppDrawer(
                     imageVector = Icons.Default.Search,
                     contentDescription = stringResource(R.string.launcher_search_hint),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+
+        // A search field that opens the real one: the drawer itself stays a list of apps.
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 4.dp)
+                .clip(RoundedCornerShape(26.dp))
+                .clickable(onClick = onOpenSearch),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+            shape = RoundedCornerShape(26.dp),
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Search,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = stringResource(R.string.launcher_search_hint),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -142,6 +183,33 @@ fun AppDrawer(
             )
         }
 
+        // The suite under one folder, so the Nijatva-first rule is visible in the drawer
+        // too. Tapping opens the folder rather than filtering the list.
+        if (nijatva.isNotEmpty()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 4.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .clickable { suiteOpen = true }
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                for (entry in nijatva.take(4)) {
+                    AppIcon(entry = entry, size = 26.dp)
+                }
+                Text(
+                    text = stringResource(R.string.drawer_suite_folder, nijatva.size),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+
         Spacer(modifier = Modifier.height(4.dp))
 
         if (shown.isEmpty()) {
@@ -156,18 +224,41 @@ fun AppDrawer(
             }
         } else {
             Box(modifier = Modifier.fillMaxSize()) {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 12.dp, end = 34.dp, top = 8.dp, bottom = 8.dp),
-                ) {
-                    listItems(items = shown, key = { it.key }) { entry ->
-                        AppRow(
-                            entry = entry,
-                            onClick = { openApp(context, state, entry) },
-                            onLongClick = { actionTarget = entry },
-                            showPackageName = state.prefs.showPackageNames,
-                        )
+                if (state.prefs.drawerGrid) {
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(state.prefs.drawerColumns),
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(start = 8.dp, end = 30.dp, top = 8.dp, bottom = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        items(shown, key = { it.key }) { entry ->
+                            AppTile(
+                                entry = entry,
+                                onClick = { openApp(context, state, entry) },
+                                onLongClick = { actionTarget = entry },
+                                showLabel = state.prefs.showLabels,
+                                labelScale = state.prefs.labelSize,
+                                badge = if (state.prefs.badgesEnabled) BadgeStore.countFor(entry.packageName) else 0,
+                            )
+                        }
+                    }
+                } else {
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(start = 12.dp, end = 34.dp, top = 8.dp, bottom = 8.dp),
+                    ) {
+                        listItems(items = shown, key = { it.key }) { entry ->
+                            AppRow(
+                                entry = entry,
+                                onClick = { openApp(context, state, entry) },
+                                onLongClick = { actionTarget = entry },
+                                showPackageName = state.prefs.showPackageNames,
+                                labelScale = state.prefs.labelSize,
+                                badge = if (state.prefs.badgesEnabled) BadgeStore.countFor(entry.packageName) else 0,
+                            )
+                        }
                     }
                 }
 
@@ -191,6 +282,7 @@ fun AppDrawer(
                             modifier = Modifier
                                 .width(22.dp)
                                 .clickable {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     val index = shown.indexOfFirst {
                                         it.label.firstOrNull()?.uppercaseChar() == letter
                                     }
@@ -208,6 +300,35 @@ fun AppDrawer(
 
     val target = actionTarget
     if (target != null) {
+        if (suiteOpen) {
+            ModalBottomSheet(
+                onDismissRequest = { suiteOpen = false },
+                containerColor = MaterialTheme.colorScheme.surface,
+            ) {
+                Column(modifier = Modifier.fillMaxWidth().padding(bottom = 20.dp)) {
+                    Text(
+                        text = stringResource(R.string.drawer_suite_folder, nijatva.size),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
+                    )
+                    for (entry in nijatva) {
+                        AppRow(
+                            entry = entry,
+                            onClick = {
+                                suiteOpen = false
+                                openApp(context, state, entry)
+                            },
+                            onLongClick = {
+                                suiteOpen = false
+                                actionTarget = entry
+                            },
+                        )
+                    }
+                }
+            }
+        }
+
         AppActionsSheet(
             app = target,
             state = state,

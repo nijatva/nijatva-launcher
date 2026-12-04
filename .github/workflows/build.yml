@@ -16,7 +16,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  APP_CLASS: "utility"
+  APP_CLASS: "launcher"
   ARTIFACT: "nijatva-launcher-apk"
   # Empty means unpinned: the release job then refuses to publish.
   PINNED_CERT_SHA256: ""
@@ -193,3 +193,44 @@ jobs:
           gh release create "$GITHUB_REF_NAME" dist/*.apk dist/evidence/* \
             --title "Nijatva Launcher $GITHUB_REF_NAME" \
             --generate-notes
+
+  # A phone-installable APK on every push, without touching the release path.
+  # This is not a release: it is debug-signed, has no keystore, and is never published.
+  debug-apk:
+    name: debug apk (not a release)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880  # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c  # v6.4.1
+
+      - name: Make the wrapper executable
+        run: chmod +x gradlew
+
+      - name: Android platform and build tools
+        run: |
+          SDKMANAGER="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager"
+          [ -x "$SDKMANAGER" ] || SDKMANAGER="$(command -v sdkmanager)"
+          yes | "$SDKMANAGER" --install "platforms;android-35" "build-tools;35.0.0" > /dev/null
+
+      - name: assembleDebug
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
+        run: ./gradlew :app:assembleDebug --no-daemon
+
+      - name: Upload the debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: nijatva-launcher-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error

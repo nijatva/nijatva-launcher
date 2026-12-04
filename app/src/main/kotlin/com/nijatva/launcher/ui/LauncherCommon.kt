@@ -18,6 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.FavoriteBorder
@@ -28,6 +29,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -53,7 +57,10 @@ import kotlinx.coroutines.withContext
 
 /** Starts an app, and says so when the system refuses — never a silent no-op. */
 fun openApp(context: Context, state: LauncherState, entry: AppEntry) {
-    if (!state.launch(entry)) {
+    if (state.launch(entry)) {
+        // The counter behind the suggestions row. Local, and only ever incremented here.
+        state.prefs.recordLaunch(entry.packageName)
+    } else {
         toastCannotOpen(context, entry)
     }
 }
@@ -90,6 +97,7 @@ fun AppActionsSheet(
     val pageCount = state.prefs.layout.pages.size
     val docked = state.prefs.isInDock(app.key)
     var shortcuts by remember(app.key) { mutableStateOf<List<AppShortcut>>(emptyList()) }
+    var renaming by remember(app.key) { mutableStateOf(false) }
 
     LaunchedEffect(app.key) {
         shortcuts = withContext(Dispatchers.IO) { state.shortcutsFor(app) }
@@ -163,7 +171,7 @@ fun AppActionsSheet(
                     ),
                     onClick = {
                         if (onHome) {
-                            state.prefs.removeFromHome(app.key)
+                            state.removeFromHome(app)
                         } else {
                             state.prefs.addToHome(app.key, 0)
                         }
@@ -226,6 +234,23 @@ fun AppActionsSheet(
                 )
             }
 
+            // Only for the vault app, and only while it is installed. The vault decides
+            // its own lock state, so this row never asks for a key or a PIN.
+            if (app.packageName == Vault.PACKAGE && Vault.isInstalled(context)) {
+                SheetAction(
+                    icon = Icons.Default.Lock,
+                    label = stringResource(R.string.vault_lock_and_open),
+                    onClick = {
+                        onDismiss()
+                        Vault.open(context)
+                    },
+                )
+            }
+            SheetAction(
+                icon = Icons.Default.Edit,
+                label = stringResource(R.string.action_rename),
+                onClick = { renaming = true },
+            )
             SheetAction(
                 icon = Icons.Default.Lock,
                 label = stringResource(if (hidden) R.string.action_unhide else R.string.action_hide),
@@ -242,6 +267,49 @@ fun AppActionsSheet(
             Spacer(modifier = Modifier.height(16.dp))
         }
     }
+
+    if (renaming) {
+        RenameDialog(
+            initial = state.prefs.labelFor(app.packageName) ?: app.label,
+            onDismiss = { renaming = false },
+            onConfirm = { name ->
+                state.prefs.setCustomLabel(app.packageName, name)
+                renaming = false
+                onDismiss()
+            },
+        )
+    }
+}
+
+/** Asks for a new name for one app. The change stays inside this launcher. */
+@Composable
+private fun RenameDialog(
+    initial: String,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit,
+) {
+    var text by remember { mutableStateOf(initial) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = stringResource(R.string.action_rename)) },
+        text = {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = it },
+                singleLine = true,
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(text) }) {
+                Text(text = stringResource(R.string.rename_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = stringResource(R.string.nj_cancel))
+            }
+        },
+    )
 }
 
 @Composable

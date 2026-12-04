@@ -53,9 +53,13 @@ def main() -> int:
             problems.append(f"{short} has no android:maxSdkVersion; "
                             f"it must be capped (READ<=32, WRITE<=28)")
 
-    if args.app_class != "browser" and any(n == "android.permission.INTERNET" for n, _ in declared):
-        problems.append("INTERNET is declared; only the browser class may hold it. "
-                        "If this app genuinely needs the network, its class is wrong.")
+    # INTERNET used to be reserved for the browser class by name. The policy file is the
+    # source of truth now, so a class that lists INTERNET in its allow-list may hold it.
+    internet_allowed = "android.permission.INTERNET" in allowed
+    if not internet_allowed and any(n == "android.permission.INTERNET" for n, _ in declared):
+        problems.append("INTERNET is declared but is not in this class's allow-list. "
+                        "If this app genuinely needs the network, add it to the class in "
+                        "policy/app-class-permissions.json.")
 
     if problems:
         for p in problems:

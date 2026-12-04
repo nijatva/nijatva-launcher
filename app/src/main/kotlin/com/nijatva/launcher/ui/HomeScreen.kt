@@ -2,10 +2,13 @@ package com.nijatva.launcher.ui
 
 import android.appwidget.AppWidgetHost
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -18,6 +21,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -46,6 +50,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -70,6 +75,7 @@ import com.nijatva.launcher.R
 import com.nijatva.launcher.data.AppEntry
 import com.nijatva.launcher.data.HomeItem
 import com.nijatva.launcher.data.LauncherPrefs
+import com.nijatva.launcher.notifications.BadgeStore
 import com.nijatva.launcher.data.LauncherState
 import kotlin.math.abs
 
@@ -115,8 +121,10 @@ fun HomeScreen(
 
     var actionTarget by remember { mutableStateOf<AppEntry?>(null) }
     var actionSource by remember { mutableStateOf(AppSource.HOME) }
+    var folderMenuId by remember { mutableStateOf<String?>(null) }
     var openFolderId by remember { mutableStateOf<String?>(null) }
     var drag by remember { mutableFloatStateOf(0f) }
+    var dragX by remember { mutableFloatStateOf(0f) }
     var editMode by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<Set<String>>(emptySet()) }
     var movingToPage by remember { mutableStateOf(false) }
@@ -124,6 +132,44 @@ fun HomeScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .pointerInput(
+                state.prefs.swipeLeftAction,
+                state.prefs.swipeRightAction,
+                state.prefs.pinchInAction,
+                state.prefs.pinchOutAction,
+                separate,
+            ) {
+                detectTransformGestures { _, _, zoom, _ ->
+                    if (zoom > 1.25f) {
+                        runGesture(context, state, state.prefs.pinchOutAction, onOpenSearch) {
+                            if (separate) onOpenDrawer()
+                        }
+                    } else if (zoom < 0.8f) {
+                        runGesture(context, state, state.prefs.pinchInAction, onOpenSearch) {
+                            if (separate) onOpenDrawer()
+                        }
+                    }
+                }
+            }
+            .pointerInput(state.prefs.swipeLeftAction, state.prefs.swipeRightAction, separate) {
+                detectHorizontalDragGestures(
+                    onDragStart = { dragX = 0f },
+                    onDragEnd = {
+                        val action = if (dragX <= -SWIPE_THRESHOLD) {
+                            state.prefs.swipeLeftAction
+                        } else if (dragX >= SWIPE_THRESHOLD) {
+                            state.prefs.swipeRightAction
+                        } else {
+                            LauncherPrefs.ACTION_NOTHING
+                        }
+                        runGesture(context, state, action, onOpenSearch) {
+                            if (separate) onOpenDrawer()
+                        }
+                        dragX = 0f
+                    },
+                    onDragCancel = { dragX = 0f },
+                ) { _, amount -> dragX += amount }
+            }
             .pointerInput(state.prefs.swipeUpAction, state.prefs.swipeDownAction, separate) {
                 detectVerticalDragGestures(
                     onDragStart = { drag = 0f },
@@ -135,9 +181,8 @@ fun HomeScreen(
                         } else {
                             LauncherPrefs.ACTION_NOTHING
                         }
-                        when (action) {
-                            LauncherPrefs.ACTION_SEARCH -> onOpenSearch()
-                            LauncherPrefs.ACTION_DRAWER -> if (separate) onOpenDrawer()
+                        runGesture(context, state, action, onOpenSearch) {
+                            if (separate) onOpenDrawer()
                         }
                         drag = 0f
                     },
@@ -147,9 +192,8 @@ fun HomeScreen(
             .pointerInput(state.prefs.doubleTapAction) {
                 detectTapGestures(
                     onDoubleTap = {
-                        when (state.prefs.doubleTapAction) {
-                            LauncherPrefs.ACTION_SEARCH -> onOpenSearch()
-                            LauncherPrefs.ACTION_DRAWER -> if (separate) onOpenDrawer()
+                        runGesture(context, state, state.prefs.doubleTapAction, onOpenSearch) {
+                            if (separate) onOpenDrawer()
                         }
                     },
                 )
@@ -158,7 +202,10 @@ fun HomeScreen(
     ) {
         Spacer(modifier = Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            ClockHeader(modifier = Modifier.weight(1f))
+            ClockHeader(
+                modifier = Modifier.weight(1f),
+                showGlance = state.prefs.showGlance && !state.prefs.glanceCard,
+            )
             IconButton(onClick = onOpenSettings) {
                 Icon(
                     imageVector = Icons.Default.Settings,
@@ -169,7 +216,54 @@ fun HomeScreen(
         }
 
         Spacer(modifier = Modifier.height(12.dp))
-        SearchBarButton(onClick = onOpenSearch)
+        if (state.prefs.glanceCard) {
+            GlanceCard(
+                modifier = Modifier.padding(bottom = 10.dp),
+                showDate = state.prefs.glanceDate,
+                showTime = state.prefs.glanceTime,
+            )
+        }
+        val searchBar: @Composable () -> Unit = {
+            SearchBarButton(
+                onClick = onOpenSearch,
+                radius = state.prefs.searchBarRadius,
+                opacity = if (state.prefs.frosted) {
+                    minOf(state.prefs.searchBarOpacity, 60)
+                } else {
+                    state.prefs.searchBarOpacity
+                },
+                frosted = state.prefs.frosted,
+            )
+        }
+        if (!state.prefs.searchAtBottom) {
+            searchBar()
+            Spacer(modifier = Modifier.height(10.dp))
+        }
+        if (state.prefs.showSuggestions) {
+            val picks = state.suggestions(5)
+            if (picks.isNotEmpty()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                ) {
+                    for (entry in picks) {
+                        AppTile(
+                            entry = entry,
+                            onClick = { openApp(context, state, entry) },
+                            onLongClick = { },
+                            showLabel = state.prefs.showLabels,
+                            iconSize = 44.dp,
+                            labelScale = state.prefs.labelSize,
+                            badge = if (state.prefs.badgesEnabled) {
+                                BadgeStore.countFor(entry.packageName)
+                            } else {
+                                0
+                            },
+                        )
+                    }
+                }
+            }
+        }
 
         if (!isDefaultHome) {
             Spacer(modifier = Modifier.height(12.dp))
@@ -178,7 +272,11 @@ fun HomeScreen(
 
         if (state.widgets.ids.isNotEmpty()) {
             Spacer(modifier = Modifier.height(12.dp))
-            WidgetStrip(host = widgetHost, ids = state.widgets.ids)
+            WidgetStrip(
+                host = widgetHost,
+                ids = state.widgets.ids,
+                cornerRadius = state.prefs.widgetRadius,
+            )
         }
 
         val pageContent: @Composable (Int) -> Unit = { page ->
@@ -190,12 +288,14 @@ fun HomeScreen(
                 showLabels = state.prefs.showLabels,
                 enlargedFolders = state.prefs.enlargedFolders,
                 iconScale = state.prefs.iconSize,
+                labelScale = state.prefs.labelSize,
                 locked = state.prefs.lockLayout,
                 forceAllApps = !separate,
                 editMode = editMode,
                 selected = selected,
                 onOpenApp = { openApp(context, state, it) },
                 onOpenFolder = { openFolderId = it },
+                onFolderMenu = { folderMenuId = it },
                 onLongPressApp = {
                     actionSource = AppSource.HOME
                     actionTarget = it
@@ -217,14 +317,34 @@ fun HomeScreen(
                 key = { page -> page },
             ) { page ->
                 val offset = (pagerState.currentPage - page) + pagerState.currentPageOffsetFraction
-                Box(modifier = Modifier.fillMaxSize().pageTransition(offset, state.prefs.transition)) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .pageTransition(
+                            offset = offset,
+                            type = if (state.prefs.disableAnimations) 0 else state.prefs.transition,
+                        ),
+                ) {
                     pageContent(page)
                 }
+            }
+            if (state.prefs.searchAtBottom) {
+                Spacer(modifier = Modifier.height(8.dp))
+                searchBar()
+            }
+            val removed = state.lastRemoved
+            if (removed != null) {
+                UndoBar(
+                    label = stringResource(R.string.undo_removed, removed.label),
+                    onUndo = { state.undoRemove() },
+                    onDismiss = { state.clearUndo() },
+                )
             }
             PageDots(
                 count = pageCount,
                 current = pagerState.currentPage,
                 showDots = state.prefs.showPageIndicator,
+                asLines = state.prefs.linePagination,
                 locked = state.prefs.lockLayout,
                 editMode = editMode,
                 onEditToggle = {
@@ -296,6 +416,16 @@ fun HomeScreen(
         )
     }
 
+    val menuId = folderMenuId
+    if (menuId != null) {
+        FolderMenuSheet(
+            state = state,
+            folderId = menuId,
+            onDismiss = { folderMenuId = null },
+            onOpenFolder = { openFolderId = menuId },
+        )
+    }
+
     val folderId = openFolderId
     if (folderId != null) {
         FolderSheet(
@@ -334,12 +464,14 @@ private fun HomePage(
     showLabels: Boolean,
     enlargedFolders: Boolean,
     iconScale: Int,
+    labelScale: Int,
     locked: Boolean,
     forceAllApps: Boolean,
     editMode: Boolean,
     selected: Set<String>,
     onOpenApp: (AppEntry) -> Unit,
     onOpenFolder: (String) -> Unit,
+    onFolderMenu: (String) -> Unit,
     onLongPressApp: (AppEntry) -> Unit,
     onToggleSelect: (String) -> Unit,
     onMoveSlot: (from: Int, to: Int) -> Unit,
@@ -362,7 +494,14 @@ private fun HomePage(
                     if (folder == null || inside.isEmpty()) {
                         null
                     } else {
-                        Tile.FolderTile(item.id, folder.name, inside.take(4), inside.size, slot)
+                        val preview = state.prefs.folderPreview
+                        Tile.FolderTile(
+                            item.id,
+                            folder.name,
+                            inside.take(preview * preview),
+                            inside.size,
+                            slot,
+                        )
                     }
                 }
             }
@@ -458,6 +597,8 @@ private fun HomePage(
                         AppTile(
                             entry = tile.entry,
                             showLabel = showLabels,
+                            labelScale = labelScale,
+                            badge = if (state.prefs.badgesEnabled) BadgeStore.countFor(tile.entry.packageName) else 0,
                             iconSize = 52.dp * (iconScale / 100f),
                             onClick = {
                                 if (editMode) onToggleSelect(tile.entry.key) else onOpenApp(tile.entry)
@@ -479,10 +620,11 @@ private fun HomePage(
                     } else {
                         FolderTileView(
                             tile = tile,
+                            columns = state.prefs.folderPreview,
                             showLabel = showLabels,
                             modifier = Modifier.height(cellHeight),
                             onClick = { onOpenFolder(tile.id) },
-                            onLongClick = { onOpenFolder(tile.id) },
+                            onLongClick = { onFolderMenu(tile.id) },
                         )
                     }
                 }
@@ -510,6 +652,37 @@ private fun TileWithSelection(
                     CircleShape,
                 ),
             )
+        }
+    }
+}
+
+/** The bar that offers to put back whatever was just taken off the grid. */
+@Composable
+private fun UndoBar(label: String, onUndo: () -> Unit, onDismiss: () -> Unit) {
+    LaunchedEffect(label) {
+        kotlinx.coroutines.delay(5_000L)
+        onDismiss()
+    }
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        shape = RoundedCornerShape(14.dp),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            TextButton(onClick = onUndo) {
+                Text(text = stringResource(R.string.undo_action))
+            }
         }
     }
 }
@@ -618,6 +791,7 @@ private fun Modifier.pageTransition(offset: Float, type: Int): Modifier {
 @Composable
 private fun FolderTileView(
     tile: Tile.FolderTile,
+    columns: Int,
     showLabel: Boolean,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
@@ -638,10 +812,15 @@ private fun FolderTileView(
                 .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center,
         ) {
+            val icon = when (columns) {
+                1 -> 36.dp
+                3 -> 13.dp
+                else -> 20.dp
+            }
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                tile.preview.chunked(2).forEach { row ->
+                tile.preview.chunked(columns).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                        for (entry in row) AppIcon(entry = entry, size = 20.dp)
+                        for (entry in row) AppIcon(entry = entry, size = icon)
                     }
                 }
             }
@@ -729,6 +908,7 @@ private fun PageDots(
     count: Int,
     current: Int,
     showDots: Boolean,
+    asLines: Boolean,
     locked: Boolean,
     editMode: Boolean,
     onEditToggle: () -> Unit,
@@ -740,19 +920,30 @@ private fun PageDots(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (showDots) for (index in 0 until count) {
-            Box(
-                modifier = Modifier
-                    .padding(horizontal = 3.dp)
-                    .size(if (index == current) 8.dp else 6.dp)
-                    .clip(CircleShape)
-                    .background(
-                        if (index == current) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.outline
-                        },
-                    ),
-            )
+            val colour = if (index == current) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.outline
+            }
+            if (asLines) {
+                // A short bar per page, wider for the one you are on.
+                Box(
+                    modifier = Modifier
+                        .padding(horizontal = 3.dp)
+                        .height(4.dp)
+                        .width(if (index == current) 18.dp else 10.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(colour),
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .padding(horizontal = 3.dp)
+                        .size(if (index == current) 8.dp else 6.dp)
+                        .clip(CircleShape)
+                        .background(colour),
+                )
+            }
         }
         if (!locked) IconButton(onClick = onEditToggle, modifier = Modifier.size(32.dp)) {
             Icon(
@@ -777,11 +968,13 @@ private fun PageDots(
 
 /** The search field on the home screen is a door, not a field: tapping it opens search. */
 @Composable
-private fun SearchBarButton(onClick: () -> Unit) {
+private fun SearchBarButton(onClick: () -> Unit, radius: Int, opacity: Int, frosted: Boolean) {
+    val shape = RoundedCornerShape(radius.dp)
     Surface(
-        modifier = Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(26.dp)).clickable(onClick = onClick),
-        color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(26.dp),
+        modifier = Modifier.fillMaxWidth().height(52.dp).clip(shape).clickable(onClick = onClick),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = opacity / 100f),
+        shape = shape,
+        border = if (frosted) BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)) else null,
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 18.dp),
@@ -865,6 +1058,8 @@ fun Dock(
     onLongClick: (AppEntry) -> Unit,
 ) {
     val docked = state.dockApps()
+    val showBackground = state.prefs.dockBackground
+    val pad = 10.dp * (state.prefs.dockPadding / 100f)
     Column(modifier = Modifier.fillMaxWidth()) {
         HorizontalDivider(color = MaterialTheme.colorScheme.outline)
         if (docked.isEmpty()) {
@@ -877,7 +1072,17 @@ fun Dock(
             )
         } else {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(20.dp))
+                    .then(
+                        if (showBackground) {
+                            Modifier.background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f))
+                        } else {
+                            Modifier
+                        },
+                    )
+                    .padding(vertical = pad),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -891,7 +1096,11 @@ fun Dock(
                             )
                             .padding(6.dp),
                     ) {
-                        AppIcon(entry = entry, size = 44.dp)
+                        AppIcon(
+                            entry = entry,
+                            size = 44.dp * (state.prefs.dockIconSize / 100f),
+                            badge = if (state.prefs.badgesEnabled) BadgeStore.countFor(entry.packageName) else 0,
+                        )
                     }
                 }
             }

@@ -27,15 +27,97 @@ class LauncherState(context: Context) {
         private set
 
     /** Re-reads the installed apps. Called at start and on every package change. */
+    /** Switches icon pack and re-reads the icons; the grid redraws from [apps]. */
+    fun setIconPack(packageName: String) {
+        prefs.setIconPack(packageName)
+        refresh()
+    }
+
     fun refresh() {
-        apps = repository.loadLaunchable()
+        val loadedApps = repository.loadLaunchable(prefs.iconPack)
+        apps = loadedApps
         loaded = true
+
+        val present = loadedApps.map { it.packageName }.toSet()
+        val known = prefs.knownPackages
+        if (prefs.addNewApps && known.isNotEmpty()) {
+            // Only packages that appeared since the last look, so the first run adds nothing.
+            val fresh = present - known
+            for (packageName in fresh) {
+                val entry = loadedApps.firstOrNull { it.packageName == packageName } ?: continue
+                prefs.addToHome(entry.key, 0)
+            }
+        }
+        if (present != known) prefs.rememberPackages(present)
+    }
+
+    /** The last app taken off the home screen, so the undo bar has something to restore. */
+    var lastRemoved by mutableStateOf<AppEntry?>(null)
+        private set
+
+    /** Removes an app from the grid and remembers it for a few seconds. */
+    fun removeFromHome(entry: AppEntry) {
+        prefs.removeFromHome(entry.key)
+        lastRemoved = entry
+    }
+
+    fun undoRemove() {
+        val entry = lastRemoved ?: return
+        prefs.addToHome(entry.key, 0)
+        lastRemoved = null
+    }
+
+    fun clearUndo() {
+        lastRemoved = null
+    }
+
+    /** Folders whose name matches the query. */
+    fun searchFolders(query: String): List<Folder> {
+        val needle = query.trim().lowercase()
+        if (needle.isEmpty()) return emptyList()
+        return prefs.layout.folders.values.filter { it.name.lowercase().contains(needle) }
+    }
+
+    /** The apps opened most often, for the suggestions row. */
+    fun suggestions(limit: Int = 5): List<AppEntry> {
+        val counts = prefs.launchCounts
+        if (counts.isEmpty()) return emptyList()
+        val byPackage = visibleApps().associateBy { it.packageName }
+        return counts.entries
+            .sortedByDescending { it.value }
+            .mapNotNull { byPackage[it.key] }
+            .take(limit)
+    }
+
+    /** Fills the first page with apps that are not on the home grid yet. */
+    fun autofillHome(): Int {
+        val layout = prefs.layout
+        val used = layout.allKeys().toSet()
+        val missing = visibleApps().filter { it.key !in used }
+        if (missing.isEmpty()) return 0
+        var next = layout
+        var placed = 0
+        for (entry in missing) {
+            val before = next.page(0).size
+            next = next.withAppAdded(0, entry.key)
+            if (next.page(0).size <= before) break
+            placed++
+        }
+        prefs.updateLayout(next)
+        return placed
     }
 
     // ---------------------------------------------------------------- apps
 
     /** Apps the drawer and the search screen show: installed, and not hidden. */
-    fun visibleApps(): List<AppEntry> = apps.filter { !prefs.isHidden(it.key) }
+    /** Apps with any name the user gave them, so every screen shows the same label. */
+    private fun renamed(entry: AppEntry): AppEntry {
+        val label = prefs.customLabels[entry.packageName] ?: return entry
+        return if (label == entry.label) entry else entry.copy(label = label)
+    }
+
+    fun visibleApps(): List<AppEntry> =
+        apps.filter { !prefs.isHidden(it.key) }.map(::renamed)
 
     /** Only the suite's own apps. */
     fun nijatvaApps(): List<AppEntry> = visibleApps().filter { it.isNijatva }
@@ -45,10 +127,28 @@ class LauncherState(context: Context) {
 
     fun find(key: String): AppEntry? = apps.firstOrNull { it.key == key }
 
+    /** The entry for a package, for the default-apps page, which works in package names. */
+    fun appByPackage(packageName: String): AppEntry? =
+        apps.firstOrNull { it.packageName == packageName }
+
+    /**
+     * Apps matching the query, best first.
+     *
+     * The score comes from [SearchRanking]; a small bonus is added for apps the user opens
+     * often, which is what makes a search feel like it knows you without any permission.
+     */
     fun search(query: String): List<AppEntry> {
         val needle = query.trim().lowercase()
         if (needle.isEmpty()) return emptyList()
-        return visibleApps().filter { it.searchKey.contains(needle) }
+        val counts = prefs.launchCounts
+        return visibleApps()
+            .map { entry -> entry to SearchRanking.score(needle, entry.label) }
+            .filter { it.second > 0 }
+            .sortedWith(
+                compareByDescending<Pair<AppEntry, Int>> { it.second + (counts[it.first.packageName] ?: 0) * 20 }
+                    .thenBy { it.first.label.lowercase() },
+            )
+            .map { it.first }
     }
 
     // ---------------------------------------------------------------- home screen
@@ -128,6 +228,30 @@ class LauncherState(context: Context) {
 
     fun shortcutsFor(entry: AppEntry): List<AppShortcut> = repository.shortcuts(entry)
 
+    /**
+     * Shortcuts whose label matches the query.
+     *
+     * Only apps already matching the query, plus a slice of the rest, are asked: pulling
+     * every shortcut on the device for every keystroke would be slow and mostly pointless.
+     * Call this off the main thread.
+     */
+    fun searchShortcuts(query: String, limit: Int = 8): List<Pair<AppEntry, AppShortcut>> {
+        val needle = query.trim().lowercase()
+        if (needle.length < 2) return emptyList()
+        val byLabel = visibleApps().filter { it.label.lowercase().contains(needle) }
+        val rest = visibleApps().filterNot { it.label.lowercase().contains(needle) }.take(40)
+        val found = ArrayList<Pair<AppEntry, AppShortcut>>()
+        for (entry in byLabel + rest) {
+            for (shortcut in repository.shortcuts(entry)) {
+                if (shortcut.label.lowercase().contains(needle)) {
+                    found.add(entry to shortcut)
+                    if (found.size >= limit) return found
+                }
+            }
+        }
+        return found
+    }
+
     fun startShortcut(entry: AppEntry, shortcut: AppShortcut): Boolean =
         repository.startShortcut(entry, shortcut)
 
@@ -135,7 +259,8 @@ class LauncherState(context: Context) {
 
     fun homeSettingsIntent() = repository.homeSettingsIntent()
 
-    fun webSearchIntent(query: String) = repository.webSearchIntent(query)
+    fun webSearchIntent(query: String) =
+        repository.webSearchIntent(query, prefs.searchEngine, prefs.customSearchUrl)
 
-    fun canWebSearch(): Boolean = repository.canWebSearch()
+    fun canWebSearch(): Boolean = repository.canWebSearch(prefs.searchEngine, prefs.customSearchUrl)
 }

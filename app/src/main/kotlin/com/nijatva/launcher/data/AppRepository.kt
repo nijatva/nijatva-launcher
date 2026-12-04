@@ -4,6 +4,7 @@ import android.app.SearchManager
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.content.pm.LauncherApps
 import android.os.Process
 import android.os.UserHandle
@@ -23,7 +24,7 @@ class AppRepository(private val context: Context) {
         context.getSystemService(LauncherApps::class.java)
 
     /** Every launchable activity in every profile the device exposes. */
-    fun loadLaunchable(): List<AppEntry> {
+    fun loadLaunchable(iconPack: String = ""): List<AppEntry> {
         val launcherApps = launcherApps() ?: return emptyList()
         val own = context.packageName
         val seen = HashSet<String>()
@@ -43,12 +44,21 @@ class AppRepository(private val context: Context) {
                 val key = component.flattenToString() + "#" + profile.hashCode()
                 if (!seen.add(key)) continue
                 val label = activity.label?.toString()?.takeIf { it.isNotBlank() } ?: packageName
+                val systemIcon = runCatching { activity.getBadgedIcon(0) }.getOrNull()
+                // A pack's icon replaces the system one, but only where the pack has one.
+                val packed = if (iconPack.isBlank()) {
+                    null
+                } else {
+                    runCatching {
+                        IconPacks.iconFor(context, iconPack, packageName, component.flattenToString())
+                    }.getOrNull()
+                }
                 apps.add(
                     AppEntry(
                         component = component,
                         label = label,
                         packageName = packageName,
-                        icon = runCatching { activity.getBadgedIcon(0) }.getOrNull(),
+                        icon = packed ?: systemIcon,
                         user = profile,
                     ),
                 )
@@ -142,15 +152,38 @@ class AppRepository(private val context: Context) {
             .setData(android.net.Uri.fromParts("package", packageName, null))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
-    /** A web search, only ever from an explicit tap. The query leaves in the intent. */
-    fun webSearchIntent(query: String): Intent =
-        Intent(Intent.ACTION_WEB_SEARCH)
-            .putExtra(SearchManager.QUERY, query)
+    /**
+     * A web search, only ever from an explicit tap. The query leaves in the intent.
+     *
+     * Engine 0 hands the query to whatever the device calls its search app; the others open
+     * a URL, which is the only way to reach a specific engine without an SDK.
+     */
+    fun webSearchIntent(query: String, engine: Int, custom: String): Intent {
+        val template = when (engine) {
+            1 -> "https://duckduckgo.com/?q=%s"
+            2 -> "https://www.startpage.com/sp/search?query=%s"
+            3 -> custom.takeIf { it.contains("%s") }
+            else -> null
+        }
+        if (template == null) {
+            return Intent(Intent.ACTION_WEB_SEARCH)
+                .putExtra(SearchManager.QUERY, query)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        val url = template.replace("%s", Uri.encode(query))
+        return Intent(Intent.ACTION_VIEW, Uri.parse(url))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
 
-    /** True when something on the device can answer a web search. */
-    fun canWebSearch(): Boolean =
-        context.packageManager.resolveActivity(webSearchIntent(""), 0) != null
+    /** True when something on the device can answer the chosen web search. */
+    fun canWebSearch(engine: Int, custom: String): Boolean {
+        if (engine in 1..2) {
+            return context.packageManager
+                .resolveActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com")), 0) != null
+        }
+        if (engine == 3 && !custom.contains("%s")) return false
+        return context.packageManager.resolveActivity(webSearchIntent("", engine, custom), 0) != null
+    }
 
     /** The picker where the user makes this app the home app. */
     fun homeSettingsIntent(): Intent {

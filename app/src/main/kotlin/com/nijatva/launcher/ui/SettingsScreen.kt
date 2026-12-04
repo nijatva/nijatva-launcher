@@ -18,6 +18,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -46,6 +48,11 @@ private const val PAGE_DRAWER = 3
 private const val PAGE_FOLDERS = 4
 private const val PAGE_SEARCH = 5
 private const val PAGE_GESTURES = 6
+private const val PAGE_OPTIONAL = 7
+private const val PAGE_DEFAULTS = 8
+private const val PAGE_STYLE = 9
+private const val PAGE_ADVANCED_ICONS = 10
+private const val PAGE_BACKUP = 11
 
 /**
  * Settings: a hub, and one page per thing you can change.
@@ -65,12 +72,22 @@ fun SettingsScreen(
     BackHandler(enabled = page != PAGE_HUB) { page = PAGE_HUB }
 
     when (page) {
-        PAGE_HOME -> HomeScreenSettingsPage(state) { page = PAGE_HUB }
+        PAGE_HOME -> HomeScreenSettingsPage(state, onBack = { page = PAGE_HUB }, onOpenAdvancedIcons = { page = PAGE_ADVANCED_ICONS })
         PAGE_DOCK -> DockSettingsPage(state) { page = PAGE_HUB }
         PAGE_DRAWER -> DrawerSettingsPage(state) { page = PAGE_HUB }
         PAGE_FOLDERS -> FoldersSettingsPage(state) { page = PAGE_HUB }
         PAGE_SEARCH -> SearchSettingsPage(state) { page = PAGE_HUB }
         PAGE_GESTURES -> GesturesSettingsPage(state) { page = PAGE_HUB }
+        PAGE_OPTIONAL -> OptionalFeaturesPage(state) { page = PAGE_HUB }
+        PAGE_DEFAULTS -> DefaultAppsPage(state) { page = PAGE_HUB }
+        PAGE_ADVANCED_ICONS -> AdvancedIconSettingsPage(state) { page = PAGE_HUB }
+        PAGE_BACKUP -> BackupSettingsPage(state) { page = PAGE_HUB }
+        PAGE_STYLE -> StyleSettingsPage(
+            state = state,
+            onOpenPage = { page = it },
+            onBack = { page = PAGE_HUB },
+            onOpenBackup = { page = PAGE_BACKUP },
+        )
         else -> SettingsHub(
             state = state,
             widgetHost = widgetHost,
@@ -94,6 +111,12 @@ private fun SettingsHub(
     val context = LocalContext.current
     val hidden = state.hiddenApps()
     var showWidgetPicker by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    val needle = query.trim().lowercase()
+
+    /** True when the row's title matches the settings search, or nothing is typed. */
+    fun matches(title: String): Boolean =
+        needle.isEmpty() || title.lowercase().contains(needle)
 
     val exporter = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json"),
@@ -159,49 +182,95 @@ private fun SettingsHub(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp),
         ) {
-            // ---- default home
-            SectionHeader(text = stringResource(R.string.settings_group_general))
-            NavRow(
-                title = stringResource(R.string.settings_set_home),
-                caption = stringResource(
-                    if (isDefaultHome) R.string.settings_is_home else R.string.settings_not_home,
-                ),
-                onClick = onOpenHomeSettings,
+            SettingsStyleSwitch(
+                onStyle = false,
+                onSettings = { },
+                onStyleClick = { onOpenPage(PAGE_STYLE) },
             )
 
-            // ---- one entry per page
-            Spacer(modifier = Modifier.height(20.dp))
-            SectionHeader(text = stringResource(R.string.settings_group_customise))
-            NavRow(
-                title = stringResource(R.string.settings_page_home),
-                caption = stringResource(R.string.settings_page_home_note),
-                onClick = { onOpenPage(PAGE_HOME) },
-            )
-            NavRow(
-                title = stringResource(R.string.settings_page_dock),
-                caption = stringResource(R.string.settings_page_dock_note),
-                onClick = { onOpenPage(PAGE_DOCK) },
-            )
-            NavRow(
-                title = stringResource(R.string.settings_page_drawer),
-                caption = stringResource(R.string.settings_page_drawer_note),
-                onClick = { onOpenPage(PAGE_DRAWER) },
-            )
-            NavRow(
-                title = stringResource(R.string.settings_page_folders),
-                caption = stringResource(R.string.settings_page_folders_note),
-                onClick = { onOpenPage(PAGE_FOLDERS) },
-            )
-            NavRow(
-                title = stringResource(R.string.settings_page_search),
-                caption = stringResource(R.string.settings_page_search_note),
-                onClick = { onOpenPage(PAGE_SEARCH) },
-            )
-            NavRow(
-                title = stringResource(R.string.settings_page_gestures),
-                caption = stringResource(R.string.settings_page_gestures_note),
-                onClick = { onOpenPage(PAGE_GESTURES) },
-            )
+            // ---- default home
+            SectionHeader(text = stringResource(R.string.settings_group_general))
+            if (matches(stringResource(R.string.settings_set_home))) {
+                NavRow(
+                    title = stringResource(R.string.settings_set_home),
+                    caption = stringResource(
+                        if (isDefaultHome) R.string.settings_is_home else R.string.settings_not_home,
+                    ),
+                    onClick = onOpenHomeSettings,
+                )
+
+                // ---- one entry per page
+                Spacer(modifier = Modifier.height(20.dp))
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    placeholder = { Text(text = stringResource(R.string.settings_search_hint)) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                    singleLine = true,
+                )
+                SectionHeader(text = stringResource(R.string.settings_group_customise))
+                NavRow(
+                    title = stringResource(R.string.settings_page_home),
+                    caption = stringResource(R.string.settings_page_home_note),
+                    onClick = { onOpenPage(PAGE_HOME) },
+                )
+            }
+            if (matches(stringResource(R.string.settings_page_dock))) {
+                NavRow(
+                    title = stringResource(R.string.settings_page_dock),
+                    caption = stringResource(R.string.settings_page_dock_note),
+                    onClick = { onOpenPage(PAGE_DOCK) },
+                )
+            }
+            if (matches(stringResource(R.string.settings_page_drawer))) {
+                NavRow(
+                    title = stringResource(R.string.settings_page_drawer),
+                    caption = stringResource(R.string.settings_page_drawer_note),
+                    onClick = { onOpenPage(PAGE_DRAWER) },
+                )
+            }
+            if (matches(stringResource(R.string.settings_page_folders))) {
+                NavRow(
+                    title = stringResource(R.string.settings_page_folders),
+                    caption = stringResource(R.string.settings_page_folders_note),
+                    onClick = { onOpenPage(PAGE_FOLDERS) },
+                )
+            }
+            if (matches(stringResource(R.string.settings_page_search))) {
+                NavRow(
+                    title = stringResource(R.string.settings_page_search),
+                    caption = stringResource(R.string.settings_page_search_note),
+                    onClick = { onOpenPage(PAGE_SEARCH) },
+                )
+            }
+            if (matches(stringResource(R.string.settings_page_gestures))) {
+                NavRow(
+                    title = stringResource(R.string.settings_page_gestures),
+                    caption = stringResource(R.string.settings_page_gestures_note),
+                    onClick = { onOpenPage(PAGE_GESTURES) },
+                )
+            }
+            if (matches(stringResource(R.string.settings_page_defaults))) {
+                NavRow(
+                    title = stringResource(R.string.settings_page_defaults),
+                    caption = stringResource(R.string.settings_page_defaults_note),
+                    onClick = { onOpenPage(PAGE_DEFAULTS) },
+                )
+            }
+            if (matches(stringResource(R.string.settings_optional))) {
+                NavRow(
+                    title = stringResource(R.string.settings_optional),
+                    caption = stringResource(R.string.settings_optional_hub_note),
+                    onClick = { onOpenPage(PAGE_OPTIONAL) },
+                )
+            }
 
             // ---- widgets and appearance
             Spacer(modifier = Modifier.height(20.dp))
