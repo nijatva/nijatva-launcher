@@ -883,6 +883,11 @@ class LauncherPrefs(context: Context) {
 
     companion object {
         private const val FILE = "nijatva_launcher"
+        private const val KEY_ICON_PACK = "icon_pack"
+        private const val KEY_ALWAYS_RELOAD = "always_reload_icons"
+        private const val KEY_ICON_SHADOW = "icon_shadow"
+        private const val KEY_RESHAPE = "reshape_unthemed"
+        private const val KEY_UNTHEMED_LIGHT = "unthemed_lightness"
         private const val KEY_LAYOUT = "layout"
         private const val KEY_LEGACY_FAVOURITES = "favourites"
         private const val KEY_DOCK = "dock"
