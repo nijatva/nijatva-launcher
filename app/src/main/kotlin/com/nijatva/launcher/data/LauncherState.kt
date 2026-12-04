@@ -28,8 +28,8 @@ class LauncherState(context: Context) {
 
     /** Re-reads the installed apps. Called at start and on every package change. */
     /** Switches icon pack and re-reads the icons; the grid redraws from [apps]. */
-    fun setIconPack(packageName: String) {
-        prefs.setIconPack(packageName)
+    fun chooseIconPack(packageName: String) {
+        prefs.chooseIconPack(packageName)
         refresh()
     }
 

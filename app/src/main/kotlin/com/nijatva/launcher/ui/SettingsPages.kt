@@ -1320,7 +1320,7 @@ fun IconPackRow(state: LauncherState) {
                     title = "System",
                     selected = state.prefs.iconPack.isBlank(),
                 ) {
-                    state.setIconPack("")
+                    state.chooseIconPack("")
                     open = false
                 }
                 packs.forEach { (packageName, label) ->
@@ -1328,7 +1328,7 @@ fun IconPackRow(state: LauncherState) {
                         title = label,
                         selected = state.prefs.iconPack == packageName,
                     ) {
-                        state.setIconPack(packageName)
+                        state.chooseIconPack(packageName)
                         open = false
                     }
                 }
@@ -1390,7 +1390,7 @@ fun AdvancedIconSettingsPage(state: LauncherState, onBack: () -> Unit) {
                 title = stringResource(R.string.advanced_icon_shadow),
                 caption = stringResource(R.string.advanced_icon_shadow_note),
                 checked = state.prefs.iconShadow,
-                onChange = { state.prefs.setIconShadow(it) },
+                onChange = { state.prefs.toggleIconShadow(it) },
             )
         }
 
@@ -1401,7 +1401,7 @@ fun AdvancedIconSettingsPage(state: LauncherState, onBack: () -> Unit) {
                 title = stringResource(R.string.advanced_reshape),
                 caption = stringResource(R.string.advanced_reshape_note),
                 checked = state.prefs.reshapeUnthemed,
-                onChange = { state.prefs.setReshapeUnthemed(it) },
+                onChange = { state.prefs.toggleReshapeUnthemed(it) },
             )
             CardDivider()
             Stepper(
@@ -1410,7 +1410,7 @@ fun AdvancedIconSettingsPage(state: LauncherState, onBack: () -> Unit) {
                 min = 0,
                 max = 100,
                 suffix = "%",
-                onChange = { state.prefs.setUnthemedLightness(it) },
+                onChange = { state.prefs.changeUnthemedLightness(it) },
             )
         }
 

@@ -53,7 +53,7 @@ class LauncherPrefs(context: Context) {
     var iconShadow by mutableStateOf(prefs.getBoolean(KEY_ICON_SHADOW, false))
         private set
 
-    fun setIconShadow(on: Boolean) {
+    fun toggleIconShadow(on: Boolean) {
         prefs.edit().putBoolean(KEY_ICON_SHADOW, on).apply()
         iconShadow = on
     }
@@ -62,7 +62,7 @@ class LauncherPrefs(context: Context) {
     var reshapeUnthemed by mutableStateOf(prefs.getBoolean(KEY_RESHAPE, false))
         private set
 
-    fun setReshapeUnthemed(on: Boolean) {
+    fun toggleReshapeUnthemed(on: Boolean) {
         prefs.edit().putBoolean(KEY_RESHAPE, on).apply()
         reshapeUnthemed = on
     }
@@ -71,7 +71,7 @@ class LauncherPrefs(context: Context) {
     var unthemedLightness by mutableIntStateOf(prefs.getInt(KEY_UNTHEMED_LIGHT, 28))
         private set
 
-    fun setUnthemedLightness(value: Int) {
+    fun changeUnthemedLightness(value: Int) {
         val clamped = value.coerceIn(0, 100)
         prefs.edit().putInt(KEY_UNTHEMED_LIGHT, clamped).apply()
         unthemedLightness = clamped
@@ -130,7 +130,7 @@ class LauncherPrefs(context: Context) {
         return true
     }
 
-    fun setIconPack(packageName: String) {
+    fun chooseIconPack(packageName: String) {
         prefs.edit().putString(KEY_ICON_PACK, packageName).apply()
         iconPack = packageName
         IconPacks.clearCache()
