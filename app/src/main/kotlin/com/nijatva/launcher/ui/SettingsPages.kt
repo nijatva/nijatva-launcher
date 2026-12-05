@@ -232,6 +232,14 @@ fun HomeScreenSettingsPage(
             onChange = { state.prefs.setRowCount(it) },
         )
         Stepper(
+            title = "Padding",
+            value = state.prefs.gridPadding,
+            min = 0,
+            max = 32,
+            suffix = "dp",
+            onChange = { state.prefs.setGridPadding(it) },
+        )
+        Stepper(
             title = stringResource(R.string.settings_icon_size),
             value = state.prefs.iconSize,
             min = LauncherPrefs.MIN_ICON_SIZE,
@@ -507,7 +515,23 @@ fun DockSettingsPage(state: LauncherState, onBack: () -> Unit) {
 @Composable
 fun DrawerSettingsPage(state: LauncherState, onBack: () -> Unit) {
     SettingsPage(title = stringResource(R.string.settings_page_drawer), onBack = onBack) {
-        SectionHeader(text = stringResource(R.string.settings_page_drawer))
+        SettingCard {
+            ToggleRow(
+                title = "Frequently used apps",
+                caption = "A row of the apps you open most",
+                checked = state.prefs.frequentlyUsed,
+                onChange = { state.prefs.toggleFrequentlyUsed(it) },
+            )
+            CardDivider()
+            ToggleRow(
+                title = "Smart folders",
+                caption = "Group apps by what they are for",
+                checked = state.prefs.smartFolders,
+                onChange = { state.prefs.toggleSmartFolders(it) },
+            )
+        }
+
+        SectionHeader(text = "Suggestions")
         ToggleRow(
             title = stringResource(R.string.settings_drawer_grid),
             caption = stringResource(R.string.settings_drawer_grid_note),
@@ -1049,6 +1073,11 @@ fun StyleSettingsPage(
     onOpenPage: (Int) -> Unit,
     onBack: () -> Unit,
     onOpenBackup: () -> Unit = {},
+    onOpenIconShape: () -> Unit = {},
+    onOpenAccent: () -> Unit = {},
+    onOpenGlance: () -> Unit = {},
+    onOpenSearchBar: () -> Unit = {},
+    onOpenAbout: () -> Unit = {},
 ) {
     val context = LocalContext.current
     SettingsPage(title = stringResource(R.string.settings_style), onBack = onBack) {
@@ -1059,6 +1088,31 @@ fun StyleSettingsPage(
             title = stringResource(R.string.settings_backup),
             caption = stringResource(R.string.backup_create_note),
             onClick = onOpenBackup,
+        )
+        ActionRow(
+            title = "Icon shape",
+            caption = "Square, rounded, squircle or circle",
+            onClick = onOpenIconShape,
+        )
+        ActionRow(
+            title = "Accent colour",
+            caption = "Eight presets, or the system's own",
+            onClick = onOpenAccent,
+        )
+        ActionRow(
+            title = "At a Glance",
+            caption = "Date, time and card style",
+            onClick = onOpenGlance,
+        )
+        ActionRow(
+            title = "Search bar",
+            caption = "Radius, opacity and suggestions",
+            onClick = onOpenSearchBar,
+        )
+        ActionRow(
+            title = "About",
+            caption = "Version and links",
+            onClick = onOpenAbout,
         )
         NavRow(
             title = stringResource(R.string.settings_appearance),

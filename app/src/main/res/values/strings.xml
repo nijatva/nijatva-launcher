@@ -377,4 +377,5 @@
     <string name="backup_create_note">Export settings and launcher layout</string>
     <string name="backup_restore">Restore backup</string>
     <string name="backup_restore_note">Import a previously created backup</string>
+    <string name="drawer_frequent">Frequently used</string>
 </resources>

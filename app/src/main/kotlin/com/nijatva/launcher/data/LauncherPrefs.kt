@@ -140,6 +140,34 @@ class LauncherPrefs(context: Context) {
     var showLabels by mutableStateOf(prefs.getBoolean(KEY_SHOW_LABELS, true))
         private set
 
+    /** Space between the grid and the screen edge, in dp. */
+    var gridPadding by mutableIntStateOf(prefs.getInt(KEY_GRID_PADDING, 12).coerceIn(0, 32))
+        private set
+
+    fun setGridPadding(dp: Int) {
+        val clamped = dp.coerceIn(0, 32)
+        prefs.edit().putInt(KEY_GRID_PADDING, clamped).apply()
+        gridPadding = clamped
+    }
+
+    /** A row of the apps opened most often, above the grid. */
+    var frequentlyUsed by mutableStateOf(prefs.getBoolean(KEY_FREQUENT, true))
+        private set
+
+    fun toggleFrequentlyUsed(on: Boolean) {
+        prefs.edit().putBoolean(KEY_FREQUENT, on).apply()
+        frequentlyUsed = on
+    }
+
+    /** Group the drawer by what an app is for, instead of one long list. */
+    var smartFolders by mutableStateOf(prefs.getBoolean(KEY_SMART_FOLDERS, false))
+        private set
+
+    fun toggleSmartFolders(on: Boolean) {
+        prefs.edit().putBoolean(KEY_SMART_FOLDERS, on).apply()
+        smartFolders = on
+    }
+
     /** True: home holds favourites and a separate drawer holds everything. False: one grid. */
     var separateDrawer by mutableStateOf(prefs.getBoolean(KEY_SEPARATE_DRAWER, true))
         private set
@@ -884,6 +912,9 @@ class LauncherPrefs(context: Context) {
     companion object {
         private const val FILE = "nijatva_launcher"
         private const val KEY_ICON_PACK = "icon_pack"
+        private const val KEY_GRID_PADDING = "grid_padding"
+        private const val KEY_FREQUENT = "frequently_used"
+        private const val KEY_SMART_FOLDERS = "smart_folders"
         private const val KEY_ALWAYS_RELOAD = "always_reload_icons"
         private const val KEY_ICON_SHADOW = "icon_shadow"
         private const val KEY_RESHAPE = "reshape_unthemed"

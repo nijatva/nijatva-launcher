@@ -53,6 +53,11 @@ private const val PAGE_DEFAULTS = 8
 private const val PAGE_STYLE = 9
 private const val PAGE_ADVANCED_ICONS = 10
 private const val PAGE_BACKUP = 11
+private const val PAGE_ICON_SHAPE = 12
+private const val PAGE_ACCENT = 13
+private const val PAGE_GLANCE = 14
+private const val PAGE_SEARCHBAR = 15
+private const val PAGE_ABOUT = 16
 
 /**
  * Settings: a hub, and one page per thing you can change.
@@ -82,11 +87,21 @@ fun SettingsScreen(
         PAGE_DEFAULTS -> DefaultAppsPage(state) { page = PAGE_HUB }
         PAGE_ADVANCED_ICONS -> AdvancedIconSettingsPage(state) { page = PAGE_HUB }
         PAGE_BACKUP -> BackupSettingsPage(state) { page = PAGE_HUB }
+        PAGE_ICON_SHAPE -> IconShapePage(state) { page = PAGE_HUB }
+        PAGE_ACCENT -> AccentColourPage(state) { page = PAGE_HUB }
+        PAGE_GLANCE -> AtAGlancePage(state) { page = PAGE_HUB }
+        PAGE_SEARCHBAR -> SearchBarPage(state) { page = PAGE_HUB }
+        PAGE_ABOUT -> AboutPage { page = PAGE_HUB }
         PAGE_STYLE -> StyleSettingsPage(
             state = state,
             onOpenPage = { page = it },
             onBack = { page = PAGE_HUB },
             onOpenBackup = { page = PAGE_BACKUP },
+            onOpenIconShape = { page = PAGE_ICON_SHAPE },
+            onOpenAccent = { page = PAGE_ACCENT },
+            onOpenGlance = { page = PAGE_GLANCE },
+            onOpenSearchBar = { page = PAGE_SEARCHBAR },
+            onOpenAbout = { page = PAGE_ABOUT },
         )
         else -> SettingsHub(
             state = state,

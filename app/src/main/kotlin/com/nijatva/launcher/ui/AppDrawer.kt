@@ -3,6 +3,8 @@ package com.nijatva.launcher.ui
 import android.os.Process
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.Surface
 import androidx.compose.foundation.lazy.LazyColumn
@@ -82,10 +85,13 @@ fun AppDrawer(
     val activeProfile = profiles.getOrNull(profileIndex) ?: Process.myUserHandle()
     val base = if (profiles.size > 1) state.appsForProfile(activeProfile) else state.visibleApps()
     val nijatva = base.filter { it.isNijatva }
-    val shown = if (filter == FILTER_NIJATVA) nijatva else base
+    var smartCategory by remember { mutableIntStateOf(0) }
+    val shown = (if (filter == FILTER_NIJATVA) nijatva else base)
+        .filter { smartCategory == 0 || categoryOf(it) == smartCategory }
 
     val haptics = LocalHapticFeedback.current
     val listState = rememberLazyListState()
+    val gridState = rememberLazyGridState()
     val scope = rememberCoroutineScope()
     val letters = remember(shown) {
         shown.mapNotNull { it.label.firstOrNull()?.uppercaseChar() }
@@ -224,10 +230,77 @@ fun AppDrawer(
             }
         } else {
             Box(modifier = Modifier.fillMaxSize()) {
+                Column(modifier = Modifier.fillMaxSize()) {
+                val frequent = if (state.prefs.frequentlyUsed) state.suggestions(5) else emptyList()
+                if (frequent.isNotEmpty()) {
+                    Text(
+                        text = stringResource(R.string.drawer_frequent),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(start = 16.dp, top = 6.dp, bottom = 2.dp),
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
+                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        for (entry in frequent) {
+                            AppTile(
+                                entry = entry,
+                                onClick = { openApp(context, state, entry) },
+                                onLongClick = { actionTarget = entry },
+                                showLabel = state.prefs.showLabels,
+                                labelScale = state.prefs.labelSize,
+                                badge = 0,
+                            )
+                        }
+                    }
+                }
+
+                if (state.prefs.smartFolders) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        for ((index, name) in SMART_CATEGORIES.withIndex()) {
+                            val selected = smartCategory == index
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(
+                                        if (selected) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.surfaceVariant
+                                        }
+                                    )
+                                    .clickable { smartCategory = index }
+                                    .padding(horizontal = 14.dp, vertical = 7.dp),
+                            ) {
+                                Text(
+                                    text = name,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = if (selected) {
+                                        MaterialTheme.colorScheme.onPrimary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+
                 if (state.prefs.drawerGrid) {
                     LazyVerticalGrid(
+                        state = gridState,
                         columns = GridCells.Fixed(state.prefs.drawerColumns),
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxWidth().weight(1f),
                         contentPadding = PaddingValues(start = 8.dp, end = 30.dp, top = 8.dp, bottom = 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -246,7 +319,7 @@ fun AppDrawer(
                 } else {
                     LazyColumn(
                         state = listState,
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxWidth().weight(1f),
                         contentPadding = PaddingValues(start = 12.dp, end = 34.dp, top = 8.dp, bottom = 8.dp),
                     ) {
                         listItems(items = shown, key = { it.key }) { entry ->
@@ -287,12 +360,19 @@ fun AppDrawer(
                                         it.label.firstOrNull()?.uppercaseChar() == letter
                                     }
                                     if (index >= 0) {
-                                        scope.launch { listState.scrollToItem(index) }
+                                        scope.launch {
+                                            if (state.prefs.drawerGrid) {
+                                                gridState.scrollToItem(index)
+                                            } else {
+                                                listState.scrollToItem(index)
+                                            }
+                                        }
                                     }
                                 }
                                 .padding(vertical = 2.dp),
                         )
                     }
+                }
                 }
             }
         }
@@ -336,5 +416,31 @@ fun AppDrawer(
             onOpen = { openApp(context, state, target) },
             onDismiss = { actionTarget = null },
         )
+    }
+}
+
+
+/** What an app is for, guessed from its package name — the smart-folder buckets. */
+private val SMART_CATEGORIES = listOf(
+    "All", "Games", "Media", "Social", "Shopping", "Finance", "Tools",
+)
+
+private fun categoryOf(entry: AppEntry): Int {
+    val p = entry.packageName.lowercase()
+    val name = entry.label.lowercase()
+    fun has(vararg needles: String) = needles.any { p.contains(it) || name.contains(it) }
+
+    return when {
+        has("game", "gameloft", "supercell", "king.", "unity") -> 1
+        has("youtube", "spotify", "netflix", "primevideo", "music", "video", "photo",
+            "gallery", "camera", "mxtech", "vlc") -> 2
+        has("whatsapp", "telegram", "instagram", "facebook", "twitter", "snapchat",
+            "arattai", "signal", "discord", "linkedin", "sharechat") -> 3
+        has("amazon", "flipkart", "myntra", "meesho", "snapdeal", "ajio", "shop") -> 4
+        has("pay", "bank", "upi", "phonepe", "gpay", "bhim", "cred", "zerodha",
+            "groww", "wallet") -> 5
+        has("settings", "files", "calendar", "clock", "calculator", "notes",
+            "vault", "launcher", "unisearch", "sampark") -> 6
+        else -> 0
     }
 }

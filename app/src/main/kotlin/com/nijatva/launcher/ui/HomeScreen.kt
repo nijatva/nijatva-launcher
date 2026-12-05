@@ -476,6 +476,8 @@ private fun HomePage(
     onToggleSelect: (String) -> Unit,
     onMoveSlot: (from: Int, to: Int) -> Unit,
 ) {
+    val prefsPadding = state.prefs.gridPadding
+
     // Without a separate drawer, page one is everything. With one, an empty layout also
     // shows everything, so a fresh install is never blank.
     val showEverything = forceAllApps || (state.prefs.layout.allKeys().isEmpty() && pageIndex == 0)
@@ -576,7 +578,9 @@ private fun HomePage(
                         onDragCancel = { dragSlot = -1 },
                     )
                 },
-            contentPadding = PaddingValues(vertical = 12.dp),
+            contentPadding = PaddingValues(
+                start = prefsPadding.dp, end = prefsPadding.dp, top = 12.dp, bottom = 12.dp,
+            ),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalArrangement = Arrangement.spacedBy(gap),
         ) {
