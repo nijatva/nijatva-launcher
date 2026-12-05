@@ -9,6 +9,8 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -117,7 +119,12 @@ fun HomeScreen(
     val context = LocalContext.current
     val separate = state.prefs.separateDrawer
     val pageCount = if (separate) state.prefs.layout.pages.size else 1
-    val pagerState = rememberPagerState(pageCount = { if (state.prefs.separateDrawer) state.prefs.layout.pages.size else 1 })
+    val realPages = if (state.prefs.separateDrawer) state.prefs.layout.pages.size.coerceAtLeast(1) else 1
+    val infinite = state.prefs.infiniteScroll && realPages > 1
+    val pagerState = rememberPagerState(
+        initialPage = if (infinite) Int.MAX_VALUE / 2 else 0,
+        pageCount = { if (infinite) Int.MAX_VALUE else realPages },
+    )
 
     var actionTarget by remember { mutableStateOf<AppEntry?>(null) }
     var actionSource by remember { mutableStateOf(AppSource.HOME) }
@@ -188,6 +195,34 @@ fun HomeScreen(
                     },
                     onDragCancel = { drag = 0f },
                 ) { _, amount -> drag += amount }
+            }
+            .pointerInput(state.prefs.twoFingerUp, state.prefs.twoFingerDown) {
+                awaitEachGesture {
+                    // Wait for a second finger before deciding anything, so one finger still
+                    // scrolls pages exactly as before.
+                    var pointers = 0
+                    var travel = 0f
+                    var twoFinger = false
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        pointers = event.changes.count { it.pressed }
+                        if (pointers >= 2) twoFinger = true
+                        if (twoFinger) {
+                            travel += event.changes.firstOrNull()?.positionChange()?.y ?: 0f
+                        }
+                        if (event.changes.all { !it.pressed }) break
+                    }
+                    if (twoFinger && abs(travel) > SWIPE_THRESHOLD) {
+                        val action = if (travel < 0) {
+                            state.prefs.twoFingerUp
+                        } else {
+                            state.prefs.twoFingerDown
+                        }
+                        runGesture(context, state, action, onOpenSearch) {
+                            if (separate) onOpenDrawer()
+                        }
+                    }
+                }
             }
             .pointerInput(state.prefs.doubleTapAction) {
                 detectTapGestures(
@@ -325,7 +360,7 @@ fun HomeScreen(
                             type = if (state.prefs.disableAnimations) 0 else state.prefs.transition,
                         ),
                 ) {
-                    pageContent(page)
+                    pageContent(if (infinite) page % realPages else page)
                 }
             }
             if (state.prefs.searchAtBottom) {
@@ -341,8 +376,8 @@ fun HomeScreen(
                 )
             }
             PageDots(
-                count = pageCount,
-                current = pagerState.currentPage,
+                count = realPages,
+                current = if (infinite) pagerState.currentPage % realPages else pagerState.currentPage,
                 showDots = state.prefs.showPageIndicator,
                 asLines = state.prefs.linePagination,
                 locked = state.prefs.lockLayout,
@@ -620,6 +655,8 @@ private fun HomePage(
                             height = cellHeight,
                             onClick = { onOpenFolder(tile.id) },
                             onOpenApp = onOpenApp,
+                            radius = state.prefs.folderRadius,
+                            colour = state.prefs.folderColour,
                         )
                     } else {
                         FolderTileView(
@@ -700,12 +737,20 @@ private fun EnlargedFolderTile(
     height: Dp,
     onClick: () -> Unit,
     onOpenApp: (AppEntry) -> Unit,
+    radius: Int = 18,
+    colour: Int = 0,
 ) {
     Column(
         modifier = Modifier
             .height(height)
-            .clip(RoundedCornerShape(18.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .clip(RoundedCornerShape(radius.dp))
+            .background(
+                if (colour == 0) {
+                    MaterialTheme.colorScheme.surfaceVariant
+                } else {
+                    androidx.compose.ui.graphics.Color(colour)
+                }
+            )
             .combinedClickable(onClick = onClick, onLongClick = onClick)
             .padding(6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

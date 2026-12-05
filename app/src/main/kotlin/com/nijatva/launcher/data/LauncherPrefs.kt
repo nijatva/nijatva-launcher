@@ -140,6 +140,51 @@ class LauncherPrefs(context: Context) {
     var showLabels by mutableStateOf(prefs.getBoolean(KEY_SHOW_LABELS, true))
         private set
 
+    /** The last home page leads back to the first instead of stopping. */
+    var infiniteScroll by mutableStateOf(prefs.getBoolean(KEY_INFINITE, false))
+        private set
+
+    fun toggleInfiniteScroll(on: Boolean) {
+        prefs.edit().putBoolean(KEY_INFINITE, on).apply()
+        infiniteScroll = on
+    }
+
+    /** Corner radius of a folder tile, in dp. */
+    var folderRadius by mutableIntStateOf(prefs.getInt(KEY_FOLDER_RADIUS, 18).coerceIn(0, 32))
+        private set
+
+    fun setFolderRadius(dp: Int) {
+        val clamped = dp.coerceIn(0, 32)
+        prefs.edit().putInt(KEY_FOLDER_RADIUS, clamped).apply()
+        folderRadius = clamped
+    }
+
+    /** Folder surface, as an ARGB colour. Zero means "the theme's own surface". */
+    var folderColour by mutableIntStateOf(prefs.getInt(KEY_FOLDER_COLOUR, 0))
+        private set
+
+    fun setFolderColour(argb: Int) {
+        prefs.edit().putInt(KEY_FOLDER_COLOUR, argb).apply()
+        folderColour = argb
+    }
+
+    /** Action for a two-finger swipe up, and for down. */
+    var twoFingerUp by mutableIntStateOf(prefs.getInt(KEY_TWO_UP, ACTION_NOTHING))
+        private set
+
+    fun setTwoFingerUp(action: Int) {
+        prefs.edit().putInt(KEY_TWO_UP, action).apply()
+        twoFingerUp = action
+    }
+
+    var twoFingerDown by mutableIntStateOf(prefs.getInt(KEY_TWO_DOWN, ACTION_NOTHING))
+        private set
+
+    fun setTwoFingerDown(action: Int) {
+        prefs.edit().putInt(KEY_TWO_DOWN, action).apply()
+        twoFingerDown = action
+    }
+
     /** Space between the grid and the screen edge, in dp. */
     var gridPadding by mutableIntStateOf(prefs.getInt(KEY_GRID_PADDING, 12).coerceIn(0, 32))
         private set
@@ -913,6 +958,11 @@ class LauncherPrefs(context: Context) {
         private const val FILE = "nijatva_launcher"
         private const val KEY_ICON_PACK = "icon_pack"
         private const val KEY_GRID_PADDING = "grid_padding"
+        private const val KEY_INFINITE = "infinite_scroll"
+        private const val KEY_FOLDER_RADIUS = "folder_radius"
+        private const val KEY_FOLDER_COLOUR = "folder_colour"
+        private const val KEY_TWO_UP = "two_finger_up"
+        private const val KEY_TWO_DOWN = "two_finger_down"
         private const val KEY_FREQUENT = "frequently_used"
         private const val KEY_SMART_FOLDERS = "smart_folders"
         private const val KEY_ALWAYS_RELOAD = "always_reload_icons"

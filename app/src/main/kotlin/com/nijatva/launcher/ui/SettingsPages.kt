@@ -5,6 +5,7 @@ import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -230,6 +231,12 @@ fun HomeScreenSettingsPage(
             max = LauncherPrefs.MAX_ROWS,
             suffix = "",
             onChange = { state.prefs.setRowCount(it) },
+        )
+        ToggleRow(
+            title = "Infinite scroll",
+            caption = "The last page leads back to the first",
+            checked = state.prefs.infiniteScroll,
+            onChange = { state.prefs.toggleInfiniteScroll(it) },
         )
         Stepper(
             title = "Padding",
@@ -580,6 +587,52 @@ fun DrawerSettingsPage(state: LauncherState, onBack: () -> Unit) {
 @Composable
 fun FoldersSettingsPage(state: LauncherState, onBack: () -> Unit) {
     SettingsPage(title = stringResource(R.string.settings_page_folders), onBack = onBack) {
+        SettingCard {
+            Stepper(
+                title = "Corner radius",
+                value = state.prefs.folderRadius,
+                min = 0,
+                max = 32,
+                suffix = "dp",
+                onChange = { state.prefs.setFolderRadius(it) },
+            )
+        }
+        SectionHeader(text = "Colour")
+        SettingCard {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                val swatches = listOf(
+                    0 to MaterialTheme.colorScheme.surfaceVariant,
+                    0x33FFFFFF to androidx.compose.ui.graphics.Color(0x33FFFFFF),
+                    0x332196F3 to androidx.compose.ui.graphics.Color(0x332196F3),
+                    0x338E7CC3 to androidx.compose.ui.graphics.Color(0x338E7CC3),
+                    0x332E9E4F to androidx.compose.ui.graphics.Color(0x332E9E4F),
+                )
+                for ((value, colour) in swatches) {
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(androidx.compose.foundation.shape.CircleShape)
+                            .background(colour)
+                            .clickable { state.prefs.setFolderColour(value) }
+                            .then(
+                                if (state.prefs.folderColour == value) {
+                                    Modifier.border(
+                                        2.dp,
+                                        MaterialTheme.colorScheme.primary,
+                                        androidx.compose.foundation.shape.CircleShape,
+                                    )
+                                } else {
+                                    Modifier
+                                }
+                            ),
+                    )
+                }
+            }
+        }
+
         SectionHeader(text = stringResource(R.string.settings_page_folders))
         ToggleRow(
             title = stringResource(R.string.settings_enlarged_folders),
