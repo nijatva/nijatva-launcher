@@ -59,8 +59,9 @@ import com.nijatva.launcher.data.LauncherState
 import com.nijatva.launcher.notifications.BadgeStore
 import kotlinx.coroutines.launch
 
-private const val FILTER_ALL = 0
+private const val FILTER_PERSONAL = 0
 private const val FILTER_NIJATVA = 1
+private const val FILTER_WORK = 2
 
 /**
  * Every installed app, alphabetical, with the suite's own apps one chip away.
@@ -76,18 +77,24 @@ fun AppDrawer(
     onOpenSearch: () -> Unit,
 ) {
     val context = LocalContext.current
-    var filter by remember { mutableIntStateOf(FILTER_ALL) }
-    var profileIndex by remember { mutableIntStateOf(0) }
+    var filter by remember { mutableIntStateOf(FILTER_PERSONAL) }
     var actionTarget by remember { mutableStateOf<AppEntry?>(null) }
     var suiteOpen by remember { mutableStateOf(false) }
 
     val profiles = remember(state.apps) { state.profiles() }
-    val activeProfile = profiles.getOrNull(profileIndex) ?: Process.myUserHandle()
-    val base = if (profiles.size > 1) state.appsForProfile(activeProfile) else state.visibleApps()
-    val nijatva = base.filter { it.isNijatva }
+    val personal = profiles.getOrNull(0) ?: Process.myUserHandle()
+    val work = profiles.getOrNull(1)
+    val nijatva = state.visibleApps().filter { it.isNijatva }
+
+    // Personal and Work each carry the whole suite plus their own profile's apps.
+    val base = when (filter) {
+        FILTER_NIJATVA -> nijatva
+        FILTER_WORK -> work?.let { state.appsForProfile(it) + nijatva } ?: nijatva
+        else -> state.appsForProfile(personal) + nijatva
+    }.distinctBy { it.key }.sortedBy { it.label.lowercase() }
+
     var smartCategory by remember { mutableIntStateOf(0) }
-    val shown = (if (filter == FILTER_NIJATVA) nijatva else base)
-        .filter { smartCategory == 0 || categoryOf(it) == smartCategory }
+    val shown = base.filter { smartCategory == 0 || categoryOf(it) == smartCategory }
 
     val haptics = LocalHapticFeedback.current
     val listState = rememberLazyListState()
@@ -192,37 +199,27 @@ fun AppDrawer(
             }
         }
 
-        if (profiles.size > 1) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                FilterChip(
-                    selected = profileIndex == 0,
-                    onClick = { profileIndex = 0 },
-                    label = { Text(text = stringResource(R.string.drawer_personal)) },
-                )
-                FilterChip(
-                    selected = profileIndex == 1,
-                    onClick = { profileIndex = 1 },
-                    label = { Text(text = stringResource(R.string.drawer_work)) },
-                )
-            }
-        }
-
+        // Personal, Nijatva and Work. The suite's own apps show under both profiles: they
+        // are the point of the phone, so they must never be one tap away.
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             FilterChip(
-                selected = filter == FILTER_ALL,
-                onClick = { filter = FILTER_ALL },
-                label = { Text(text = stringResource(R.string.drawer_all, base.size)) },
+                selected = filter == FILTER_PERSONAL,
+                onClick = { filter = FILTER_PERSONAL },
+                label = { Text(text = stringResource(R.string.drawer_personal)) },
             )
             FilterChip(
                 selected = filter == FILTER_NIJATVA,
                 onClick = { filter = FILTER_NIJATVA },
-                label = { Text(text = stringResource(R.string.drawer_nijatva, nijatva.size)) },
+                label = { Text(text = "Nijatva") },
+            )
+            FilterChip(
+                selected = filter == FILTER_WORK,
+                onClick = { filter = FILTER_WORK },
+                enabled = profiles.size > 1,
+                label = { Text(text = stringResource(R.string.drawer_work)) },
             )
         }
 
