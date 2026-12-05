@@ -58,5 +58,36 @@ object SuiteApps {
     )
 
     /** True when this package belongs to the suite. */
-    fun isSuite(packageName: String): Boolean = packageName in all
+    /**
+     * The package with a build suffix removed: `com.nijatva.camera.debug` -> `com.nijatva.camera`.
+     *
+     * The suite is tested with debug builds installed beside the release ones, so every
+     * check here compares the base id and lets the suffix differ.
+     */
+    fun base(packageName: String): String = packageName
+        .removeSuffix(".debug")
+        .removeSuffix(".dev")
+        .removeSuffix(".test")
+        .removeSuffix(".staging")
+
+    /** True when this is one of ours, release or a test build of one. */
+    fun isSuite(packageName: String): Boolean = base(packageName) in all
+
+    /** Every application id a suite app may ship under, release first. */
+    fun variants(suitePackage: String): List<String> = listOf(
+        suitePackage,
+        "$suitePackage.debug",
+        "$suitePackage.dev",
+        "$suitePackage.test",
+    )
+
+    /** True when [packageName] is [suitePackage], under any build suffix. */
+    fun matches(packageName: String, suitePackage: String): Boolean =
+        base(packageName) == suitePackage
+
+    /** The first variant of [suitePackage] that is installed, or null. */
+    fun installedVariant(context: android.content.Context, suitePackage: String): String? =
+        variants(suitePackage).firstOrNull { candidate ->
+            runCatching { context.packageManager.getPackageInfo(candidate, 0) }.isSuccess
+        }
 }

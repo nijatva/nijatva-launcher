@@ -137,8 +137,10 @@ object PreferredApps {
             if (installed) return Resolution(stored, Source.CHOICE)
         }
         val suite = SuiteApps.forCategory[category.key]
-        if (suite != null && isInstalled(context, suite)) {
-            return Resolution(suite, Source.SUITE)
+        if (suite != null) {
+            // Release first, then whatever test build is installed beside it.
+            val variant = SuiteApps.installedVariant(context, suite)
+            if (variant != null) return Resolution(variant, Source.SUITE)
         }
         return Resolution(null, Source.NONE)
     }

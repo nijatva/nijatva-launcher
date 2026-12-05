@@ -15,11 +15,14 @@ object Vault {
 
     const val PACKAGE = "com.nijatva.vault"
 
+    /** Release first, then a test build installed beside it. */
+    private fun resolved(context: Context): String? =
+        listOf(PACKAGE, "$PACKAGE.debug", "$PACKAGE.dev").firstOrNull { candidate ->
+            runCatching { context.packageManager.getApplicationInfo(candidate, 0) }.isSuccess
+        }
+
     /** True when the vault is installed. The shortcut is hidden when it is not. */
-    fun isInstalled(context: Context): Boolean = runCatching {
-        context.packageManager.getApplicationInfo(PACKAGE, 0)
-        true
-    }.getOrDefault(false)
+    fun isInstalled(context: Context): Boolean = resolved(context) != null
 
     /**
      * True when the vault says it is unlocked right now.
@@ -28,7 +31,8 @@ object Vault {
      * the launcher sits in the background.
      */
     fun isUnlocked(context: Context): Boolean = try {
-        val uri = android.net.Uri.parse("content://$PACKAGE.status")
+        val pkg = resolved(context) ?: return false
+        val uri = android.net.Uri.parse("content://$pkg.status")
         val answer = context.contentResolver.call(uri, "ping", null, null)
         answer?.getBoolean("unlocked", false) ?: false
     } catch (failed: Exception) {
@@ -37,7 +41,8 @@ object Vault {
 
     /** Starts the vault. It shows its own PIN pad or its last screen, as it decides. */
     fun open(context: Context): Boolean {
-        val intent = context.packageManager.getLaunchIntentForPackage(PACKAGE) ?: return false
+        val pkg = resolved(context) ?: return false
+        val intent = context.packageManager.getLaunchIntentForPackage(pkg) ?: return false
         return runCatching {
             context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             true

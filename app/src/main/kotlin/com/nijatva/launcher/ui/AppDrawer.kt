@@ -1,6 +1,10 @@
 package com.nijatva.launcher.ui
 
 import android.os.Process
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.listItems
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -124,8 +128,9 @@ fun AppDrawer(
             .sorted()
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        Box(modifier = Modifier.fillMaxSize()) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        // The wallpaper, blurred, sits behind everything. Null on a live wallpaper, in which
+        // case the drawer simply keeps the theme's own background.
         if (state.prefs.blurEnabled) {
             val blurred = remember(state.prefs.blurRadius) {
                 com.nijatva.launcher.helper.WallpaperBlur.bitmap(context, state.prefs.blurRadius)
@@ -144,198 +149,185 @@ fun AppDrawer(
                 )
             }
         }
+
         Column(modifier = Modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = stringResource(R.string.nj_back),
-                    tint = MaterialTheme.colorScheme.onBackground,
-                )
-            }
-            Text(
-                text = stringResource(R.string.drawer_title, base.size),
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.weight(1f),
-            )
-            IconButton(onClick = onOpenSearch) {
-                Icon(
-                    imageVector = Icons.Default.Search,
-                    contentDescription = stringResource(R.string.launcher_search_hint),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-
-        // A search field that opens the real one: the drawer itself stays a list of apps.
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 4.dp)
-                .clip(RoundedCornerShape(26.dp))
-                .clickable(onClick = onOpenSearch),
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-            shape = RoundedCornerShape(26.dp),
-        ) {
+            // ---------------------------------------------------------------- header
             Row(
-                modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
+                modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 8.dp, top = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Icon(
-                    imageVector = Icons.Default.Search,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                IconButton(onClick = onBack) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.nj_back),
+                        tint = MaterialTheme.colorScheme.onBackground,
+                    )
+                }
                 Text(
-                    text = stringResource(R.string.launcher_search_hint),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    text = "${tabName(filter)} (${shown.size})",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.weight(1f),
                 )
+                IconButton(onClick = onOpenSearch) {
+                    Icon(
+                        imageVector = Icons.Outlined.Search,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onBackground,
+                    )
+                }
             }
-        }
 
-        // Personal, Nijatva and Work. The suite's own apps show under both profiles: they
-        // are the point of the phone, so they must never be one tap away.
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            FilterChip(
-                selected = filter == FILTER_PERSONAL,
-                onClick = { filter = FILTER_PERSONAL },
-                label = { Text(text = stringResource(R.string.drawer_personal)) },
-            )
-            FilterChip(
-                selected = filter == FILTER_NIJATVA,
-                onClick = { filter = FILTER_NIJATVA },
-                label = { Text(text = "Nijatva") },
-            )
-            FilterChip(
-                selected = filter == FILTER_WORK,
-                onClick = { filter = FILTER_WORK },
-                enabled = profiles.size > 1,
-                label = { Text(text = stringResource(R.string.drawer_work)) },
-            )
-        }
-
-        // The suite under one folder, so the Nijatva-first rule is visible in the drawer
-        // too. Tapping opens the folder rather than filtering the list.
-        if (nijatva.isNotEmpty()) {
+            // ---------------------------------------------------------------- search
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 4.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .clickable { suiteOpen = true }
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
+                    .clip(RoundedCornerShape(26.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
+                    .clickable(onClick = onOpenSearch)
+                    .padding(horizontal = 18.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                for (entry in nijatva.take(4)) {
-                    AppIcon(entry = entry, size = 26.dp)
-                }
+                Icon(
+                    imageVector = Icons.Outlined.Search,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(modifier = Modifier.width(12.dp))
                 Text(
-                    text = stringResource(R.string.drawer_suite_folder, nijatva.size),
+                    text = "Search apps",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.weight(1f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(4.dp))
-
-        if (shown.isEmpty()) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(
-                    text = stringResource(R.string.launcher_no_apps),
-                    style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(24.dp),
                 )
             }
-        } else {
-            Box(modifier = Modifier.fillMaxSize()) {
-                Column(modifier = Modifier.fillMaxSize()) {
-                val frequent = if (state.prefs.frequentlyUsed) state.suggestions(5) else emptyList()
-                if (frequent.isNotEmpty()) {
+
+            // ---------------------------------------------------------------- tabs
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                FilterChip(
+                    selected = filter == FILTER_PERSONAL,
+                    onClick = { filter = FILTER_PERSONAL },
+                    label = { Text(stringResource(R.string.drawer_personal)) },
+                )
+                FilterChip(
+                    selected = filter == FILTER_NIJATVA,
+                    onClick = { filter = FILTER_NIJATVA },
+                    label = { Text("Nijatva") },
+                )
+                FilterChip(
+                    selected = filter == FILTER_WORK,
+                    onClick = { filter = FILTER_WORK },
+                    enabled = work != null,
+                    label = { Text(stringResource(R.string.drawer_work)) },
+                )
+            }
+
+            // ---------------------------------------------------------------- the suite
+            if (nijatva.isNotEmpty() && filter != FILTER_NIJATVA) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { suiteOpen = true }
+                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    for (entry in nijatva.take(4)) {
+                        Box(modifier = Modifier.padding(end = 6.dp)) {
+                            AppIcon(entry = entry, size = 26.dp)
+                        }
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = stringResource(R.string.drawer_frequent),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(start = 16.dp, top = 6.dp, bottom = 2.dp),
+                        text = "Nijatva (${nijatva.size})",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onBackground,
                     )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState())
-                            .padding(horizontal = 10.dp, vertical = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        for (entry in frequent) {
-                            AppTile(
-                                entry = entry,
-                                onClick = { openApp(context, state, entry) },
-                                onLongClick = { actionTarget = entry },
-                                showLabel = state.prefs.showLabels,
-                                labelScale = state.prefs.labelSize,
-                                badge = 0,
+                }
+            }
+
+            // ---------------------------------------------------------------- frequent
+            val frequent = if (state.prefs.frequentlyUsed) state.suggestions(6) else emptyList()
+            if (frequent.isNotEmpty() && filter != FILTER_NIJATVA) {
+                Text(
+                    text = stringResource(R.string.drawer_frequent),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(start = 16.dp, top = 6.dp, bottom = 2.dp),
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 12.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    for (entry in frequent) {
+                        CompactTile(
+                            entry = entry,
+                            onClick = { openApp(context, state, entry) },
+                            onLongClick = { actionTarget = entry },
+                        )
+                    }
+                }
+            }
+
+            // ---------------------------------------------------------------- categories
+            if (state.prefs.smartFolders) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    for ((index, name) in SMART_CATEGORIES.withIndex()) {
+                        val selected = smartCategory == index
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(
+                                    if (selected) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceVariant
+                                    }
+                                )
+                                .clickable { smartCategory = index }
+                                .padding(horizontal = 14.dp, vertical = 7.dp),
+                        ) {
+                            Text(
+                                text = name,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = if (selected) {
+                                    MaterialTheme.colorScheme.onPrimary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
                             )
                         }
                     }
                 }
+            }
 
-                if (state.prefs.smartFolders) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState())
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        for ((index, name) in SMART_CATEGORIES.withIndex()) {
-                            val selected = smartCategory == index
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(
-                                        if (selected) {
-                                            MaterialTheme.colorScheme.primary
-                                        } else {
-                                            MaterialTheme.colorScheme.surfaceVariant
-                                        }
-                                    )
-                                    .clickable { smartCategory = index }
-                                    .padding(horizontal = 14.dp, vertical = 7.dp),
-                            ) {
-                                Text(
-                                    text = name,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = if (selected) {
-                                        MaterialTheme.colorScheme.onPrimary
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    },
-                                )
-                            }
-                        }
-                    }
-                }
-
-                if (state.prefs.drawerGrid) {
+            // ---------------------------------------------------------------- the list
+            Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                if (shown.isEmpty()) {
+                    Text(
+                        text = "No apps here",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.align(Alignment.Center),
+                    )
+                } else if (state.prefs.drawerGrid) {
                     LazyVerticalGrid(
                         state = gridState,
                         columns = GridCells.Fixed(state.prefs.drawerColumns),
-                        modifier = Modifier.fillMaxWidth().weight(1f),
-                        contentPadding = PaddingValues(start = 8.dp, end = 30.dp, top = 8.dp, bottom = 16.dp),
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(start = 12.dp, end = 30.dp, top = 8.dp, bottom = 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
@@ -353,8 +345,8 @@ fun AppDrawer(
                 } else {
                     LazyColumn(
                         state = listState,
-                        modifier = Modifier.fillMaxWidth().weight(1f),
-                        contentPadding = PaddingValues(start = 12.dp, end = 34.dp, top = 8.dp, bottom = 8.dp),
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(start = 12.dp, end = 30.dp, top = 8.dp, bottom = 8.dp),
                     ) {
                         listItems(items = shown, key = { it.key }) { entry ->
                             AppRow(
@@ -369,48 +361,48 @@ fun AppDrawer(
                     }
                 }
 
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.End)
-                        .padding(end = 2.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
-                        .padding(vertical = 4.dp, horizontal = 2.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    for (letter in letters) {
-                        Text(
-                            text = letter.toString(),
-                            fontSize = 11.sp,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier
-                                .width(22.dp)
-                                .clickable {
-                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    val index = shown.indexOfFirst {
-                                        it.label.firstOrNull()?.uppercaseChar() == letter
-                                    }
-                                    if (index >= 0) {
-                                        scope.launch {
-                                            if (state.prefs.drawerGrid) {
-                                                gridState.scrollToItem(index)
-                                            } else {
-                                                listState.scrollToItem(index)
+                // The letter strip overlays the list instead of taking a column of its own.
+                if (letters.size > 1) {
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .padding(end = 2.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
+                            .padding(vertical = 4.dp, horizontal = 2.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        for (letter in letters) {
+                            Text(
+                                text = letter.toString(),
+                                fontSize = 10.sp,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier
+                                    .width(20.dp)
+                                    .clickable {
+                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        val index = shown.indexOfFirst {
+                                            it.label.firstOrNull()?.uppercaseChar() == letter
+                                        }
+                                        if (index >= 0) {
+                                            scope.launch {
+                                                if (state.prefs.drawerGrid) {
+                                                    gridState.scrollToItem(index)
+                                                } else {
+                                                    listState.scrollToItem(index)
+                                                }
                                             }
                                         }
                                     }
-                                }
-                                .padding(vertical = 2.dp),
-                        )
+                                    .padding(vertical = 1.dp),
+                            )
+                        }
                     }
                 }
-                }
             }
-        }
-        }
         }
     }
 
@@ -478,5 +470,42 @@ private fun categoryOf(entry: AppEntry): Int {
         has("settings", "files", "calendar", "clock", "calculator", "notes",
             "vault", "launcher", "unisearch", "sampark") -> 6
         else -> 0
+    }
+}
+
+/** The tab's own name, for the header count. */
+private fun tabName(filter: Int): String = when (filter) {
+    FILTER_NIJATVA -> "Nijatva"
+    FILTER_WORK -> "Work"
+    else -> "Personal"
+}
+
+/**
+ * A tile for the "Frequently used" strip: icon over a one-line label, sized so six fit a
+ * phone width without the strip looking like a second grid.
+ */
+@Composable
+private fun CompactTile(
+    entry: AppEntry,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .width(64.dp)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .padding(vertical = 2.dp),
+    ) {
+        AppIcon(entry = entry, size = 46.dp)
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = entry.label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+        )
     }
 }

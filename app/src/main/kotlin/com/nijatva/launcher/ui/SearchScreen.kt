@@ -230,10 +230,10 @@ fun SearchScreen(
                 // Hand off to Nijatva UniSearch when it is installed: one row, one tap,
                 // never an automatic jump. This is the seam between the launcher's fast
                 // app search and the search app's deeper one.
-                if (com.nijatva.launcher.data.PreferredApps.isInstalled(
+                if (com.nijatva.launcher.data.SuiteApps.installedVariant(
                         context,
                         com.nijatva.launcher.data.SuiteApps.UNISEARCH,
-                    )
+                    ) != null
                 ) {
                     item(key = "handoff") {
                         Row(

@@ -122,7 +122,7 @@ fun DefaultAppsPage(state: LauncherState, onBack: () -> Unit) {
                 // install path.
                 if (role.id == android.app.role.RoleManager.ROLE_ASSISTANT) {
                     CardDivider()
-                    val installed = PreferredApps.isInstalled(context, SuiteApps.UNISEARCH)
+                    val installed = SuiteApps.installedVariant(context, SuiteApps.UNISEARCH) != null
                     PreferenceRow(
                         title = stringResource(R.string.unisearch_title),
                         value = if (installed) {
@@ -131,7 +131,7 @@ fun DefaultAppsPage(state: LauncherState, onBack: () -> Unit) {
                             stringResource(R.string.unisearch_install)
                         },
                         appLabel = null,
-                        icon = suiteApps.firstOrNull { it.packageName == SuiteApps.UNISEARCH },
+                        icon = suiteApps.firstOrNull { SuiteApps.matches(it.packageName, SuiteApps.UNISEARCH) },
                         onClick = {
                             if (installed) {
                                 context.startActivity(DefaultApps.requestIntent(context, role))
@@ -232,12 +232,12 @@ fun DefaultAppsPage(state: LauncherState, onBack: () -> Unit) {
 private fun rolesOf(context: android.content.Context, packageName: String): String {
     val labels = mutableListOf<String>()
     for (category in PreferredApps.categories) {
-        if (SuiteApps.forCategory[category.key] == packageName) {
+        if (SuiteApps.matches(packageName, SuiteApps.forCategory[category.key] ?: "")) {
             labels.add(context.getString(category.labelRes))
         }
     }
     for ((role, pkg) in SuiteApps.forRole) {
-        if (pkg != packageName) continue
+        if (!SuiteApps.matches(packageName, pkg)) continue
         val label = when (role) {
             "dialer" -> R.string.role_dialer
             "sms" -> R.string.role_sms

@@ -26,8 +26,14 @@ data class AppEntry(
     val searchKey: String = (label + " " + packageName).lowercase()
 
     /** True for an app that ships under the suite's two package prefixes. */
-    val isNijatva: Boolean =
-        packageName.startsWith("com.nijatva.") || packageName.startsWith("in.nijatva.")
+    val isNijatva: Boolean = run {
+        // A test build of one of ours is still one of ours.
+        val base = packageName
+            .removeSuffix(".debug")
+            .removeSuffix(".dev")
+            .removeSuffix(".test")
+        base.startsWith("com.nijatva.") || base.startsWith("in.nijatva.")
+    }
 
     /** True when this app lives in a profile other than the one the launcher runs in. */
     val isWork: Boolean = user != null && user != Process.myUserHandle()
