@@ -154,7 +154,7 @@ class LauncherPrefs(context: Context) {
     var blurRadius by mutableIntStateOf(prefs.getInt(KEY_BLUR_RADIUS, 12).coerceIn(1, 25))
         private set
 
-    fun setBlurRadius(value: Int) {
+    fun changeBlurRadius(value: Int) {
         val clamped = value.coerceIn(1, 25)
         prefs.edit().putInt(KEY_BLUR_RADIUS, clamped).apply()
         blurRadius = clamped
@@ -165,7 +165,7 @@ class LauncherPrefs(context: Context) {
     var drawerRows by mutableIntStateOf(prefs.getInt(KEY_DRAWER_ROWS, 5).coerceIn(3, 8))
         private set
 
-    fun setDrawerRows(count: Int) {
+    fun changeDrawerRows(count: Int) {
         val clamped = count.coerceIn(3, 8)
         prefs.edit().putInt(KEY_DRAWER_ROWS, clamped).apply()
         drawerRows = clamped
@@ -209,7 +209,7 @@ class LauncherPrefs(context: Context) {
     var folderRadius by mutableIntStateOf(prefs.getInt(KEY_FOLDER_RADIUS, 18).coerceIn(0, 32))
         private set
 
-    fun setFolderRadius(dp: Int) {
+    fun changeFolderRadius(dp: Int) {
         val clamped = dp.coerceIn(0, 32)
         prefs.edit().putInt(KEY_FOLDER_RADIUS, clamped).apply()
         folderRadius = clamped
@@ -219,7 +219,7 @@ class LauncherPrefs(context: Context) {
     var folderColour by mutableIntStateOf(prefs.getInt(KEY_FOLDER_COLOUR, 0))
         private set
 
-    fun setFolderColour(argb: Int) {
+    fun changeFolderColour(argb: Int) {
         prefs.edit().putInt(KEY_FOLDER_COLOUR, argb).apply()
         folderColour = argb
     }
@@ -228,7 +228,7 @@ class LauncherPrefs(context: Context) {
     var twoFingerUp by mutableIntStateOf(prefs.getInt(KEY_TWO_UP, ACTION_NOTHING))
         private set
 
-    fun setTwoFingerUp(action: Int) {
+    fun changeTwoFingerUp(action: Int) {
         prefs.edit().putInt(KEY_TWO_UP, action).apply()
         twoFingerUp = action
     }
@@ -236,7 +236,7 @@ class LauncherPrefs(context: Context) {
     var twoFingerDown by mutableIntStateOf(prefs.getInt(KEY_TWO_DOWN, ACTION_NOTHING))
         private set
 
-    fun setTwoFingerDown(action: Int) {
+    fun changeTwoFingerDown(action: Int) {
         prefs.edit().putInt(KEY_TWO_DOWN, action).apply()
         twoFingerDown = action
     }
@@ -245,7 +245,7 @@ class LauncherPrefs(context: Context) {
     var gridPadding by mutableIntStateOf(prefs.getInt(KEY_GRID_PADDING, 12).coerceIn(0, 32))
         private set
 
-    fun setGridPadding(dp: Int) {
+    fun changeGridPadding(dp: Int) {
         val clamped = dp.coerceIn(0, 32)
         prefs.edit().putInt(KEY_GRID_PADDING, clamped).apply()
         gridPadding = clamped

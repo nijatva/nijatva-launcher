@@ -244,7 +244,7 @@ fun HomeScreenSettingsPage(
             min = 0,
             max = 32,
             suffix = "dp",
-            onChange = { state.prefs.setGridPadding(it) },
+            onChange = { state.prefs.changeGridPadding(it) },
         )
         Stepper(
             title = stringResource(R.string.settings_icon_size),
@@ -536,7 +536,7 @@ fun DrawerSettingsPage(state: LauncherState, onBack: () -> Unit) {
                 min = 1,
                 max = 25,
                 suffix = "",
-                onChange = { state.prefs.setBlurRadius(it) },
+                onChange = { state.prefs.changeBlurRadius(it) },
             )
             CardDivider()
             ToggleRow(
@@ -617,7 +617,7 @@ fun FoldersSettingsPage(state: LauncherState, onBack: () -> Unit) {
                 min = 0,
                 max = 32,
                 suffix = "dp",
-                onChange = { state.prefs.setFolderRadius(it) },
+                onChange = { state.prefs.changeFolderRadius(it) },
             )
         }
         SectionHeader(text = "Colour")
@@ -639,7 +639,7 @@ fun FoldersSettingsPage(state: LauncherState, onBack: () -> Unit) {
                             .size(38.dp)
                             .clip(androidx.compose.foundation.shape.CircleShape)
                             .background(colour)
-                            .clickable { state.prefs.setFolderColour(value) }
+                            .clickable { state.prefs.changeFolderColour(value) }
                             .then(
                                 if (state.prefs.folderColour == value) {
                                     Modifier.border(
