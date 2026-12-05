@@ -93,6 +93,23 @@ fun AppDrawer(
     val listState = rememberLazyListState()
     val gridState = rememberLazyGridState()
     val scope = rememberCoroutineScope()
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        if (state.prefs.keepScrollState) {
+            runCatching { listState.scrollToItem(state.prefs.drawerListIndex) }
+            runCatching { gridState.scrollToItem(state.prefs.drawerGridIndex) }
+        }
+    }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose {
+            if (state.prefs.keepScrollState) {
+                state.prefs.rememberDrawerScroll(
+                    listState.firstVisibleItemIndex,
+                    gridState.firstVisibleItemIndex,
+                )
+            }
+        }
+    }
+
     val letters = remember(shown) {
         shown.mapNotNull { it.label.firstOrNull()?.uppercaseChar() }
             .filter { it.isLetterOrDigit() }
@@ -101,6 +118,26 @@ fun AppDrawer(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
+        Box(modifier = Modifier.fillMaxSize()) {
+        if (state.prefs.blurEnabled) {
+            val blurred = remember(state.prefs.blurRadius) {
+                com.nijatva.launcher.helper.WallpaperBlur.bitmap(context, state.prefs.blurRadius)
+            }
+            if (blurred != null) {
+                androidx.compose.foundation.Image(
+                    bitmap = blurred,
+                    contentDescription = null,
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.background.copy(alpha = 0.55f)),
+                )
+            }
+        }
+        Column(modifier = Modifier.fillMaxSize()) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -337,7 +374,7 @@ fun AppDrawer(
 
                 Column(
                     modifier = Modifier
-                        .align(Alignment.CenterEnd)
+                        .align(Alignment.End)
                         .padding(end = 2.dp)
                         .clip(RoundedCornerShape(10.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
@@ -375,6 +412,8 @@ fun AppDrawer(
                 }
                 }
             }
+        }
+        }
         }
     }
 

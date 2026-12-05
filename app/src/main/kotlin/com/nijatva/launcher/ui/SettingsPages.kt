@@ -524,6 +524,29 @@ fun DrawerSettingsPage(state: LauncherState, onBack: () -> Unit) {
     SettingsPage(title = stringResource(R.string.settings_page_drawer), onBack = onBack) {
         SettingCard {
             ToggleRow(
+                title = "Blurred wallpaper",
+                caption = "A real blur behind the drawer, not a tint",
+                checked = state.prefs.blurEnabled,
+                onChange = { state.prefs.toggleBlur(it) },
+            )
+            CardDivider()
+            Stepper(
+                title = "Blur strength",
+                value = state.prefs.blurRadius,
+                min = 1,
+                max = 25,
+                suffix = "",
+                onChange = { state.prefs.setBlurRadius(it) },
+            )
+            CardDivider()
+            ToggleRow(
+                title = "Keep scroll position",
+                caption = "Reopen the drawer where you left it",
+                checked = state.prefs.keepScrollState,
+                onChange = { state.prefs.toggleKeepScroll(it) },
+            )
+            CardDivider()
+            ToggleRow(
                 title = "Frequently used apps",
                 caption = "A row of the apps you open most",
                 checked = state.prefs.frequentlyUsed,
