@@ -1,9 +1,9 @@
 package com.nijatva.launcher.ui
 
 import android.os.Process
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.listItems
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -484,6 +484,7 @@ private fun tabName(filter: Int): String = when (filter) {
  * A tile for the "Frequently used" strip: icon over a one-line label, sized so six fit a
  * phone width without the strip looking like a second grid.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun CompactTile(
     entry: AppEntry,
