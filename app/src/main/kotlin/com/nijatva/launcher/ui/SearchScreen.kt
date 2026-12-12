@@ -36,6 +36,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -72,9 +73,23 @@ fun SearchScreen(
     var shortcutHits by remember(query) {
         mutableStateOf<List<Pair<com.nijatva.launcher.data.AppEntry, com.nijatva.launcher.data.AppShortcut>>>(emptyList())
     }
+    var hubHits by remember(query) {
+        mutableStateOf<List<com.nijatva.launcher.data.HubHit>>(emptyList())
+    }
     LaunchedEffect(query) {
         shortcutHits = if (state.prefs.searchShortcutsOn && query.trim().length >= 2) {
             withContext(kotlinx.coroutines.Dispatchers.IO) { state.searchShortcuts(query) }
+        } else {
+            emptyList()
+        }
+    }
+
+    // The hub answers on its own thread; an absent hub answers with nothing.
+    LaunchedEffect(query) {
+        hubHits = if (query.trim().length >= 2) {
+            withContext(kotlinx.coroutines.Dispatchers.IO) {
+                com.nijatva.launcher.data.HubSearch.search(context, query, limit = 4)
+            }
         } else {
             emptyList()
         }
@@ -160,6 +175,63 @@ fun SearchScreen(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
             ) {
+                // Results from the suite's own apps: notes, files, photos. The hub is a
+                // separate app, so an empty list is the ordinary case, not a failure.
+                if (hubHits.isNotEmpty()) {
+                    item(key = "hub-header") {
+                        Text(
+                            text = "From your apps",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 4.dp),
+                        )
+                    }
+                    for (hit in hubHits) {
+                        item(key = "hub-${hit.uri}") {
+                            Surface(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 2.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .clickable {
+                                        runCatching {
+                                            context.startActivity(
+                                                android.content.Intent(
+                                                    android.content.Intent.ACTION_VIEW,
+                                                    android.net.Uri.parse(hit.uri),
+                                                ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                                            )
+                                        }
+                                    },
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                                shape = RoundedCornerShape(14.dp),
+                            ) {
+                                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                                    Text(
+                                        text = hit.title.ifBlank { hit.uri },
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    val where = com.nijatva.launcher.data.HubSearch.appLabel(hit.app)
+                                    if (hit.snippet.isNotBlank() || where.isNotBlank()) {
+                                        Text(
+                                            text = listOf(where, hit.snippet)
+                                                .filter { it.isNotBlank() }
+                                                .joinToString(" · "),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
                 // A verb the query matched: "web", "call", "5 min".
                 if (quick != null) {
                     item(key = "quick") {
