@@ -10,6 +10,12 @@ import android.view.View
 import android.widget.TextView
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.graphics.drawable.toBitmap
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -139,17 +145,54 @@ fun WidgetPickerDialog(
                     style = MaterialTheme.typography.bodyLarge,
                 )
             } else {
+                val pm = context.packageManager
                 LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
                     items(items = providers) { provider ->
-                        Text(
-                            text = provider.loadLabel(context.packageManager),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurface,
+                        val appLabel = runCatching {
+                            pm.getApplicationLabel(pm.getApplicationInfo(provider.provider.packageName, 0))
+                                .toString()
+                        }.getOrNull() ?: provider.provider.packageName
+                        val widgetLabel = provider.loadLabel(pm)
+
+                        Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable { choose(provider) }
-                                .padding(vertical = 14.dp, horizontal = 4.dp),
-                        )
+                                .padding(vertical = 10.dp, horizontal = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            runCatching { pm.getApplicationIcon(provider.provider.packageName) }
+                                .getOrNull()
+                                ?.let { drawable ->
+                                    val bitmap = remember(drawable) {
+                                        runCatching {
+                                            drawable.toBitmap(width = 72, height = 72).asImageBitmap()
+                                        }.getOrNull()
+                                    }
+                                    if (bitmap != null) {
+                                        Image(
+                                            bitmap = bitmap,
+                                            contentDescription = null,
+                                            modifier = Modifier
+                                                .padding(end = 14.dp)
+                                                .size(28.dp)
+                                                .clip(RoundedCornerShape(8.dp)),
+                                        )
+                                    }
+                                }
+                            Column {
+                                Text(
+                                    text = appLabel,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                                Text(
+                                    text = widgetLabel,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
                     }
                 }
             }

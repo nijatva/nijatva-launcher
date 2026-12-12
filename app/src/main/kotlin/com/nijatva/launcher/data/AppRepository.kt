@@ -44,7 +44,14 @@ class AppRepository(private val context: Context) {
                 val key = component.flattenToString() + "#" + profile.hashCode()
                 if (!seen.add(key)) continue
                 val label = activity.label?.toString()?.takeIf { it.isNotBlank() } ?: packageName
-                val systemIcon = runCatching { activity.getBadgedIcon(0) }.getOrNull()
+                val systemIcon = runCatching {
+                    if (profile == Process.myUserHandle()) {
+                        activity.getIcon(0)
+                    } else {
+                        // Only a genuinely different profile earns the badge.
+                        activity.getBadgedIcon(0)
+                    }
+                }.getOrNull()
                 // A pack's icon replaces the system one, but only where the pack has one.
                 val packed = if (iconPack.isBlank()) {
                     null
