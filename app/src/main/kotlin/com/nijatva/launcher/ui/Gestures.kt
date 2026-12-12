@@ -38,6 +38,7 @@ val gestureActions: List<GestureAction> = listOf(
     GestureAction(LauncherPrefs.ACTION_ASSISTANT, R.string.gesture_open_assistant),
     GestureAction(LauncherPrefs.ACTION_CAMERA, R.string.gesture_open_camera),
     GestureAction(LauncherPrefs.ACTION_SLEEP, R.string.gesture_sleep),
+    GestureAction(LauncherPrefs.ACTION_QUICK_PANEL, R.string.gesture_quick_panel),
 )
 
 /** The label for an action id, for the subtitle under a gesture row. */
@@ -60,9 +61,11 @@ fun runGesture(
     action: Int,
     onSearch: () -> Unit,
     onDrawer: () -> Unit,
+    onQuickPanel: () -> Unit = {},
 ) {
     when (action) {
         LauncherPrefs.ACTION_SEARCH -> onSearch()
+        LauncherPrefs.ACTION_QUICK_PANEL -> onQuickPanel()
         LauncherPrefs.ACTION_DRAWER -> onDrawer()
         LauncherPrefs.ACTION_OPEN_APP -> {
             val packageName = state.prefs.gestureApp

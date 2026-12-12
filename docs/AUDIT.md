@@ -52,7 +52,7 @@ Counts: **9 implemented, 10 partial, 1 absent (universal search across contacts/
 | # | Bug | Where | Cause |
 |---|---|---|---|
 | 1 | ~~`HubSearch.kt` is never called~~ — **fixed this round** | `ui/SearchScreen.kt` | now queried off-thread and shown as "From your apps"; an absent hub returns nothing |
-| 2 | `QuickShade.kt` is never called | `ui/QuickShade.kt` | same |
+| 2 | ~~`QuickShade.kt` is never called~~ — **fixed this round** | `ui/QuickPanelHost.kt` | wired behind a "Quick panel" gesture, with three tiles that do real work: torch, Appearance, Settings. Wi-Fi and mobile data are not offered at all rather than shown dead |
 | 3 | Dock count had no settings row | `SettingsPages.kt` | the preference existed, but nothing let the user change it, and the real dock ignored it while the preview honoured it — fixed this round |
 | 4 | Widgets cannot be resized or moved | `WidgetStrip.kt` | strip is a column, not a free canvas |
 | 5 | ~~Grid changes drop items~~ — **checked, not true** | `HomeScreen.kt` | the page grid is a `LazyVerticalGrid`, so extra items scroll; the only `.take()` is the folder preview, which is intended |
@@ -83,9 +83,9 @@ or making it page is a decision for the next round, not a data-loss fix.
 ## Recommended order
 
 1. **Bug 5 and 6** — grid migration and collision. Data loss beats every visual issue.
-2. **Bug 1 and 2** — `HubSearch` is wired. `QuickShade` is still unwired and is a decision,
-   not a fix: it is a full simulated shade that can only toggle what an app may toggle, so
-   wiring it means either accepting a limited panel or dropping it. Left in place, untouched.
+2. ~~**Bug 1 and 2**~~ — both wired. `QuickShade` runs as a "Quick panel" gesture action;
+   its tiles are limited to what an ordinary app may change, and it says so by not listing
+   Wi-Fi or mobile data.
 3. ~~**Bug 3**~~ — fixed: the dock count is a settings row, the real dock respects it, and
    the range is the specification's 3–10 instead of 3–5.
 4. **Bug 7** — universal search: settings, contacts and MediaStore files are in. Messages

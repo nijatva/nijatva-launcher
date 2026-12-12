@@ -304,6 +304,7 @@
     <string name="gesture_open_drawer">Open app drawer</string>
     <string name="gesture_open_app">Open an app</string>
     <string name="gesture_open_assistant">Open assistant</string>
+    <string name="gesture_quick_panel">Quick panel</string>
     <string name="gesture_sleep">Sleep</string>
     <string name="sleep_admin_label">Nijatva sleep</string>
     <string name="sleep_admin_explanation">Lets a gesture turn the screen off. Nothing else is granted.</string>

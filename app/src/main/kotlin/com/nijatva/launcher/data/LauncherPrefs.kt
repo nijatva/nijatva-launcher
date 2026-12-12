@@ -1180,6 +1180,7 @@ class LauncherPrefs(context: Context) {
         const val ACTION_OPEN_APP = 3
         const val ACTION_ASSISTANT = 4
         const val ACTION_SLEEP = 5
+        const val ACTION_QUICK_PANEL = 6
         const val ACTION_CAMERA = 6
     }
 }

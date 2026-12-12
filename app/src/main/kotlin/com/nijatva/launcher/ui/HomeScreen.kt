@@ -132,6 +132,7 @@ fun HomeScreen(
     )
 
     var showHomeMenu by remember { mutableStateOf(false) }
+    var showQuickPanel by remember { mutableStateOf(false) }
     var showWidgets by remember { mutableStateOf(false) }
     var actionTarget by remember { mutableStateOf<AppEntry?>(null) }
     var actionSource by remember { mutableStateOf(AppSource.HOME) }
@@ -155,13 +156,9 @@ fun HomeScreen(
             ) {
                 detectTransformGestures { _, _, zoom, _ ->
                     if (zoom > 1.25f) {
-                        runGesture(context, state, state.prefs.pinchOutAction, onOpenSearch) {
-                            if (separate) onOpenDrawer()
-                        }
+                        runGesture(context, state, state.prefs.pinchOutAction, onOpenSearch, { if (separate) onOpenDrawer() }, { showQuickPanel = true })
                     } else if (zoom < 0.8f) {
-                        runGesture(context, state, state.prefs.pinchInAction, onOpenSearch) {
-                            if (separate) onOpenDrawer()
-                        }
+                        runGesture(context, state, state.prefs.pinchInAction, onOpenSearch, { if (separate) onOpenDrawer() }, { showQuickPanel = true })
                     }
                 }
             }
@@ -176,9 +173,7 @@ fun HomeScreen(
                         } else {
                             LauncherPrefs.ACTION_NOTHING
                         }
-                        runGesture(context, state, action, onOpenSearch) {
-                            if (separate) onOpenDrawer()
-                        }
+                        runGesture(context, state, action, onOpenSearch, { if (separate) onOpenDrawer() }, { showQuickPanel = true })
                         dragX = 0f
                     },
                     onDragCancel = { dragX = 0f },
@@ -195,9 +190,7 @@ fun HomeScreen(
                         } else {
                             LauncherPrefs.ACTION_NOTHING
                         }
-                        runGesture(context, state, action, onOpenSearch) {
-                            if (separate) onOpenDrawer()
-                        }
+                        runGesture(context, state, action, onOpenSearch, { if (separate) onOpenDrawer() }, { showQuickPanel = true })
                         drag = 0f
                     },
                     onDragCancel = { drag = 0f },
@@ -225,9 +218,7 @@ fun HomeScreen(
                         } else {
                             state.prefs.twoFingerDown
                         }
-                        runGesture(context, state, action, onOpenSearch) {
-                            if (separate) onOpenDrawer()
-                        }
+                        runGesture(context, state, action, onOpenSearch, { if (separate) onOpenDrawer() }, { showQuickPanel = true })
                     }
                 }
             }
@@ -235,9 +226,7 @@ fun HomeScreen(
                 detectTapGestures(
                     onLongPress = { showHomeMenu = true },
                     onDoubleTap = {
-                        runGesture(context, state, state.prefs.doubleTapAction, onOpenSearch) {
-                            if (separate) onOpenDrawer()
-                        }
+                        runGesture(context, state, state.prefs.doubleTapAction, onOpenSearch, { if (separate) onOpenDrawer() }, { showQuickPanel = true })
                     },
                 )
             }
@@ -508,6 +497,14 @@ fun HomeScreen(
             folderId = menuId,
             onDismiss = { folderMenuId = null },
             onOpenFolder = { openFolderId = menuId },
+        )
+    }
+
+    if (showQuickPanel) {
+        QuickPanelHost(
+            state = state,
+            onDismiss = { showQuickPanel = false },
+            onOpenAppearance = onOpenSettings,
         )
     }
 
