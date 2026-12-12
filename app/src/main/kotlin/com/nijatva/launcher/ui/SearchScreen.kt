@@ -71,6 +71,17 @@ fun SearchScreen(
     var shortcutHits by remember(query) {
         mutableStateOf<List<Pair<com.nijatva.launcher.data.AppEntry, com.nijatva.launcher.data.AppShortcut>>>(emptyList())
     }
+    // What the other Nijatva apps have published: notes, files, photos.
+    var hubHits by remember(query) { mutableStateOf<List<com.nijatva.launcher.data.HubHit>>(emptyList()) }
+    LaunchedEffect(query) {
+        hubHits = if (query.trim().length >= 2) {
+            withContext(kotlinx.coroutines.Dispatchers.IO) {
+                com.nijatva.launcher.data.HubSearch.search(context, query)
+            }
+        } else {
+            emptyList()
+        }
+    }
     LaunchedEffect(query) {
         shortcutHits = if (state.prefs.searchShortcutsOn && query.trim().length >= 2) {
             withContext(kotlinx.coroutines.Dispatchers.IO) { state.searchShortcuts(query) }
@@ -177,6 +188,52 @@ fun SearchScreen(
                             },
                             onLongClick = { },
                         )
+                    }
+                }
+
+                // What the other apps published. Tapping opens it in the app that owns it.
+                listItems(items = hubHits, key = { "hub:" + it.uri }) { hit ->
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 6.dp)
+                            .clickable {
+                                runCatching {
+                                    context.startActivity(
+                                        android.content.Intent(
+                                            android.content.Intent.ACTION_VIEW,
+                                            android.net.Uri.parse(hit.uri),
+                                        )
+                                    )
+                                }
+                            },
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        shape = RoundedCornerShape(12.dp),
+                    ) {
+                        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                            Text(
+                                text = hit.title.ifBlank { hit.uri },
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                            )
+                            if (hit.snippet.isNotBlank()) {
+                                Text(
+                                    text = hit.snippet,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                )
+                            }
+                            val where = com.nijatva.launcher.data.HubSearch.appLabel(hit.app)
+                            if (where.isNotEmpty()) {
+                                Text(
+                                    text = where,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        }
                     }
                 }
 
