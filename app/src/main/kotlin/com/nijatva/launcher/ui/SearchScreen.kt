@@ -76,9 +76,26 @@ fun SearchScreen(
     var hubHits by remember(query) {
         mutableStateOf<List<com.nijatva.launcher.data.HubHit>>(emptyList())
     }
+    var localHits by remember(query) {
+        mutableStateOf<List<com.nijatva.launcher.data.LocalHit>>(emptyList())
+    }
     LaunchedEffect(query) {
         shortcutHits = if (state.prefs.searchShortcutsOn && query.trim().length >= 2) {
             withContext(kotlinx.coroutines.Dispatchers.IO) { state.searchShortcuts(query) }
+        } else {
+            emptyList()
+        }
+    }
+
+    // Settings and contacts, on the same background thread. Contacts return nothing unless
+    // the permission was granted, which is the default.
+    LaunchedEffect(query) {
+        localHits = if (query.trim().length >= 2) {
+            withContext(kotlinx.coroutines.Dispatchers.IO) {
+                com.nijatva.launcher.data.LocalSearch.search(
+                    context, query, contactsOn = state.prefs.contactsInSearch,
+                )
+            }
         } else {
             emptyList()
         }
@@ -175,6 +192,51 @@ fun SearchScreen(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
             ) {
+                // Settings and contacts, above the suite's own results: a settings row
+                // answers "wifi" faster than anything else can.
+                if (localHits.isNotEmpty()) {
+                    item(key = "local-header") {
+                        Text(
+                            text = "On this device",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 4.dp),
+                        )
+                    }
+                    for (hit in localHits) {
+                        item(key = hit.id) {
+                            Surface(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 2.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .clickable {
+                                        runCatching { context.startActivity(hit.intent) }
+                                    },
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                                shape = RoundedCornerShape(14.dp),
+                            ) {
+                                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                                    Text(
+                                        text = hit.title,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = hit.subtitle,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
                 // Results from the suite's own apps: notes, files, photos. The hub is a
                 // separate app, so an empty list is the ordinary case, not a failure.
                 if (hubHits.isNotEmpty()) {

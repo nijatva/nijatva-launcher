@@ -13,6 +13,13 @@
          must be signed with it. There is deliberately no fallback that needs no permission. -->
     <uses-permission android:name="com.nijatva.vault.permission.ACCESS_VAULT" />
 
+    <!--
+      Contacts in search. Declared, never requested on its own: the row that turns it on is
+      in Settings > Optional features, and without the grant the search simply has no
+      contacts to show. The launcher works fully without it.
+    -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+
     <queries>
         <package android:name="com.nijatva.vault" />
         <!-- Which activities can be opened: the app grid, and nothing else about them. -->

@@ -1037,6 +1037,33 @@ fun OptionalFeaturesPage(state: LauncherState, onBack: () -> Unit) {
             )
         }
 
+        val contactsGranted = androidx.core.content.ContextCompat.checkSelfPermission(
+            context,
+            android.Manifest.permission.READ_CONTACTS,
+        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        val contactsLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+            androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+        ) { grantedNow ->
+            state.prefs.setContactsInSearch(grantedNow)
+        }
+
+        ToggleRow(
+            title = "Contacts in search",
+            caption = if (contactsGranted) {
+                "Names and numbers appear in search results"
+            } else {
+                "Off. Turning this on asks for the contacts permission."
+            },
+            checked = contactsGranted && state.prefs.contactsInSearch,
+            onChange = { enabled ->
+                if (enabled && !contactsGranted) {
+                    contactsLauncher.launch(android.Manifest.permission.READ_CONTACTS)
+                } else {
+                    state.prefs.setContactsInSearch(enabled)
+                }
+            },
+        )
+
         Spacer(modifier = Modifier.height(16.dp))
         Text(
             text = stringResource(R.string.settings_optional_what),

@@ -96,7 +96,7 @@ class LauncherPrefs(context: Context) {
         get() = listOf(
             iconPackPref, blurRadiusPref, folderRadiusPref, folderColourPref,
             twoFingerUpPref, twoFingerDownPref, gridPaddingPref, frequentlyUsedPref,
-            smartFoldersPref, searchProviderPref,
+            smartFoldersPref, searchProviderPref, contactsInSearchPref,
         )
 
     /** Everything the user changed, as one JSON object, for a backup file. */
@@ -156,6 +156,13 @@ class LauncherPrefs(context: Context) {
     /** App names under the icons. Off is the "clean" look. */
     var showLabels by mutableStateOf(prefs.getBoolean(KEY_SHOW_LABELS, true))
         private set
+
+    /** Contacts in search. Off unless the user turned it on and granted the permission. */
+    private val contactsInSearchPref = BoolPref(KEY_CONTACTS_SEARCH, false, prefs)
+
+    val contactsInSearch: Boolean get() = contactsInSearchPref.get()
+
+    fun setContactsInSearch(on: Boolean) = contactsInSearchPref.set(on)
 
     /** Names under the dock icons, which most phones keep off. */
     var dockLabels by mutableStateOf(prefs.getBoolean(KEY_DOCK_LABELS, false))
@@ -1052,6 +1059,7 @@ class LauncherPrefs(context: Context) {
         private const val KEY_INFINITE = "infinite_scroll"
         private const val KEY_BLUR = "blur_enabled"
         private const val KEY_DOCK_LABELS = "dock_labels"
+        private const val KEY_CONTACTS_SEARCH = "contacts_in_search"
         private const val KEY_FOLDER_COLS = "folder_columns"
         private const val KEY_BLUR_RADIUS = "blur_radius"
         private const val KEY_KEEP_SCROLL = "keep_scroll_state"
