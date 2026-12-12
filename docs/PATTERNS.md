@@ -76,6 +76,22 @@ a sibling instead of an overlay.
 **Rule:** inside a `Column`, the scrolling child takes `Modifier.weight(1f)`; anything
 drawn on top of it goes in a `Box` with `align()`.
 
+## 4b. Wrap the UI, not the state
+
+A `CompositionLocalProvider` around a screen's state declarations hides them from everything
+below it: the sheets that read `actionTarget` then fail with "unresolved reference" three
+hundred lines from the edit. Wrap only the part that draws.
+
+```kotlin
+var actionTarget by remember { ... }        // function scope
+
+CompositionLocalProvider(LocalIconShape provides ...) {
+    Box { ... }                             // UI only
+}
+
+if (actionTarget != null) { ... }           // still in function scope
+```
+
 ## 5. Imports are read, not guessed
 
 `listItems` was already aliased at the top of the file. `requestWidgetUpdate` does not
