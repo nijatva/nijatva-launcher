@@ -98,12 +98,12 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: printf '%s' "$KEYSTORE_BASE64" | base64 -d > nijatva-release.keystore
 
-      - name: Throwaway key for a pull request
-        if: steps.key.outputs.present != 'true' && github.event_name == 'pull_request'
+      - name: Throwaway key when the release key is absent
+        if: steps.key.outputs.present != 'true' && !(github.ref_type == 'tag' || github.event_name == 'release')
         run: bash tools/make-ci-keystore.sh
 
       - name: Refuse to build a release without the release key
-        if: steps.key.outputs.present != 'true' && github.event_name != 'pull_request'
+        if: steps.key.outputs.present != 'true' && (github.ref_type == 'tag' || github.event_name == 'release')
         run: |
           echo "::error::KEYSTORE_BASE64 is not set. A release is signed with the suite key (RELEASE-POLICY.md 3.2); a debug-signed APK is not a release."
           exit 1
