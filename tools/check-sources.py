@@ -84,17 +84,36 @@ def main():
     duplicated = []
     for path in KT:
         seen = {}
+        scope = ""
+        depth = 0
         for number, line in enumerate(path.read_text().splitlines(), start=1):
-            match = re.match(r'(?:private |internal |public )?fun (\w+)\(', line.strip())
-            if match:
-                name = match.group(1)
-                if name in seen:
-                    duplicated.append(
-                        f"{path.relative_to(ROOT)}:{number}: fun {name} is defined again "
-                        f"(first at line {seen[name]})"
-                    )
-                else:
-                    seen[name] = number
+            stripped = line.strip()
+            if depth == 0:
+                container = re.match(
+                    r'(?:private |internal |public )?(?:open |abstract |sealed |data )?'
+                    r'(?:object|class|interface) (\w+)', stripped
+                )
+                if container:
+                    scope = container.group(1)
+            # Only a declaration at column 0 is top level; anything indented belongs to a
+            # scope, and two objects may each define the same member.
+            if not line.startswith((" ", "\t", "}")):
+                match = re.match(
+                    r'(?:private |internal |public )?(?:suspend )?fun (\w+)\(([^)]*)\)',
+                    stripped,
+                )
+                if match:
+                    name = match.group(1)
+                    params = " ".join(match.group(2).split())
+                    key = f"{scope}.{name}({params})"
+                    if key in seen:
+                        duplicated.append(
+                            f"{path.relative_to(ROOT)}:{number}: {scope + '.' if scope else ''}"
+                            f"{name} is defined again (first at line {seen[key]})"
+                        )
+                    else:
+                        seen[key] = number
+            depth += line.count("{") - line.count("}")
     if duplicated:
         problems += fail("Duplicate top-level declarations:", duplicated)
 
