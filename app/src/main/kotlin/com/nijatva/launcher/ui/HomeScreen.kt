@@ -133,6 +133,8 @@ fun HomeScreen(
         pageCount = { if (infinite) Int.MAX_VALUE else realPages },
     )
 
+    var showHomeMenu by remember { mutableStateOf(false) }
+    var showWidgets by remember { mutableStateOf(false) }
     var actionTarget by remember { mutableStateOf<AppEntry?>(null) }
     var actionSource by remember { mutableStateOf(AppSource.HOME) }
     var folderMenuId by remember { mutableStateOf<String?>(null) }
@@ -233,6 +235,7 @@ fun HomeScreen(
             }
             .pointerInput(state.prefs.doubleTapAction) {
                 detectTapGestures(
+                    onLongPress = { showHomeMenu = true },
                     onDoubleTap = {
                         runGesture(context, state, state.prefs.doubleTapAction, onOpenSearch) {
                             if (separate) onOpenDrawer()
@@ -477,6 +480,41 @@ fun HomeScreen(
             folderId = menuId,
             onDismiss = { folderMenuId = null },
             onOpenFolder = { openFolderId = menuId },
+        )
+    }
+
+    if (showHomeMenu) {
+        HomeMenu(
+            onDismiss = { showHomeMenu = false },
+            onWallpapers = {
+                showHomeMenu = false
+                runCatching {
+                    context.startActivity(
+                        android.content.Intent(android.app.WallpaperManager.ACTION_SET_WALLPAPER)
+                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                }
+            },
+            onWidgets = {
+                showHomeMenu = false
+                showWidgets = true
+            },
+            onAppsList = {
+                showHomeMenu = false
+                onOpenDrawer()
+            },
+            onHomeSettings = {
+                showHomeMenu = false
+                onOpenSettings()
+            },
+        )
+    }
+
+    if (showWidgets) {
+        WidgetPickerSheet(
+            host = widgetHost,
+            onDismiss = { showWidgets = false },
+            onBound = { id -> state.widgets.add(id) },
         )
     }
 

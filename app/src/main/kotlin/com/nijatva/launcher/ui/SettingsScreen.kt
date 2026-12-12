@@ -392,7 +392,7 @@ private fun SettingsHub(
     }
 
     if (showWidgetPicker) {
-        WidgetPickerDialog(
+        WidgetPickerSheet(
             host = widgetHost,
             onDismiss = { showWidgetPicker = false },
             onBound = { id -> state.widgets.add(id) },
