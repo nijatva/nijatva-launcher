@@ -53,6 +53,7 @@ private const val PAGE_DEFAULTS = 8
 private const val PAGE_STYLE = 9
 private const val PAGE_ADVANCED_ICONS = 10
 private const val PAGE_BACKUP = 11
+private const val PAGE_SEARCH_PROVIDER = 17
 private const val PAGE_ICON_SHAPE = 12
 private const val PAGE_ACCENT = 13
 private const val PAGE_GLANCE = 14
@@ -81,12 +82,17 @@ fun SettingsScreen(
         PAGE_DOCK -> DockSettingsPage(state) { page = PAGE_HUB }
         PAGE_DRAWER -> DrawerSettingsPage(state) { page = PAGE_HUB }
         PAGE_FOLDERS -> FoldersSettingsPage(state) { page = PAGE_HUB }
-        PAGE_SEARCH -> SearchSettingsPage(state) { page = PAGE_HUB }
+        PAGE_SEARCH -> SearchSettingsPage(
+            state = state,
+            onBack = { page = PAGE_HUB },
+            onOpenSearchProvider = { page = PAGE_SEARCH_PROVIDER },
+        )
         PAGE_GESTURES -> GesturesSettingsPage(state) { page = PAGE_HUB }
         PAGE_OPTIONAL -> OptionalFeaturesPage(state) { page = PAGE_HUB }
         PAGE_DEFAULTS -> DefaultAppsPage(state) { page = PAGE_HUB }
         PAGE_ADVANCED_ICONS -> AdvancedIconSettingsPage(state) { page = PAGE_HUB }
         PAGE_BACKUP -> BackupSettingsPage(state) { page = PAGE_HUB }
+        PAGE_SEARCH_PROVIDER -> SearchProviderPage(state) { page = PAGE_HUB }
         PAGE_ICON_SHAPE -> IconShapePage(state) { page = PAGE_HUB }
         PAGE_ACCENT -> AccentColourPage(state) { page = PAGE_HUB }
         PAGE_GLANCE -> AtAGlancePage(state) { page = PAGE_HUB }
@@ -102,6 +108,7 @@ fun SettingsScreen(
             onOpenGlance = { page = PAGE_GLANCE },
             onOpenSearchBar = { page = PAGE_SEARCHBAR },
             onOpenAbout = { page = PAGE_ABOUT },
+            onOpenSearchProvider = { page = PAGE_SEARCH_PROVIDER },
         )
         else -> SettingsHub(
             state = state,

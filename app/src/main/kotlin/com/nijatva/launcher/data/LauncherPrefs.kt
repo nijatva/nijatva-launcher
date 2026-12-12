@@ -326,6 +326,15 @@ class LauncherPrefs(context: Context) {
         private set
 
     /** Which engine the web row opens: 0 system, 1 DuckDuckGo, 2 Startpage, 3 custom. */
+    /** The chosen search provider, by id; see SearchProviders. */
+    var searchProvider by mutableStateOf(prefs.getString(KEY_SEARCH_PROVIDER, "local").orEmpty())
+        private set
+
+    fun chooseSearchProvider(id: String) {
+        prefs.edit().putString(KEY_SEARCH_PROVIDER, id).apply()
+        searchProvider = id
+    }
+
     var searchEngine by mutableIntStateOf(prefs.getInt(KEY_SEARCH_ENGINE, 0).coerceIn(0, 3))
         private set
 
@@ -1074,6 +1083,7 @@ class LauncherPrefs(context: Context) {
         private const val KEY_LABELS = "customLabels"
         private const val KEY_FROSTED = "frosted"
         private const val KEY_SEARCH_ENGINE = "searchEngine"
+        private const val KEY_SEARCH_PROVIDER = "searchProvider"
         private const val KEY_CUSTOM_SEARCH = "customSearchUrl"
         private const val KEY_SEARCH_RADIUS = "searchBarRadius"
         private const val KEY_SEARCH_OPACITY = "searchBarOpacity"

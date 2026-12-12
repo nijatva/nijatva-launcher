@@ -689,8 +689,17 @@ fun FoldersSettingsPage(state: LauncherState, onBack: () -> Unit) {
 // ---------------------------------------------------------------- search bar
 
 @Composable
-fun SearchSettingsPage(state: LauncherState, onBack: () -> Unit) {
+fun SearchSettingsPage(
+    state: LauncherState,
+    onBack: () -> Unit,
+    onOpenSearchProvider: () -> Unit = {},
+) {
     SettingsPage(title = stringResource(R.string.settings_page_search), onBack = onBack) {
+        ActionRow(
+            title = "Search provider",
+            caption = com.nijatva.launcher.data.SearchProviders.byId(state.prefs.searchProvider).label,
+            onClick = onOpenSearchProvider,
+        )
         SectionHeader(text = stringResource(R.string.settings_page_search))
         ToggleRow(
             title = stringResource(R.string.settings_web_search),

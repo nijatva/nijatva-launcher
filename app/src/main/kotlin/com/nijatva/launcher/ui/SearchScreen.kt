@@ -306,7 +306,13 @@ fun SearchScreen(
                         )
                         WebSearchRow(
                             query = query,
-                            onClick = { context.startActivity(state.webSearchIntent(query)) },
+                            onClick = {
+                                // The chosen provider decides: an app if one is set and
+                                // installed, otherwise the launcher's own web search.
+                                val intent = state.providerIntent(context, query)
+                                    ?: state.webSearchIntent(query)
+                                runCatching { context.startActivity(intent) }
+                            },
                         )
                     }
                 }

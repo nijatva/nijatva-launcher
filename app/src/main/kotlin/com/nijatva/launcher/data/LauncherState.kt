@@ -259,6 +259,17 @@ class LauncherState(context: Context) {
 
     fun homeSettingsIntent() = repository.homeSettingsIntent()
 
+    /**
+     * Where the chosen search provider sends this query, or null when it cannot answer
+     * (an app provider whose app is not installed, or the local app search).
+     */
+    fun providerIntent(context: android.content.Context, query: String) = SearchProviders.intentFor(
+        context = context,
+        provider = SearchProviders.byId(prefs.searchProvider),
+        query = query,
+        customUrl = prefs.customSearchUrl,
+    )
+
     fun webSearchIntent(query: String) =
         repository.webSearchIntent(query, prefs.searchEngine, prefs.customSearchUrl)
 
