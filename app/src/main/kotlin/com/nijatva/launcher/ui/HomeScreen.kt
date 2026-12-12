@@ -4,8 +4,6 @@ import android.appwidget.AppWidgetHost
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.core.graphics.drawable.toBitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -268,17 +266,6 @@ fun HomeScreen(
                 showTime = state.prefs.glanceTime,
             )
         }
-        val providerIcon = remember(state.prefs.searchProvider) {
-            val provider = com.nijatva.launcher.data.SearchProviders.byId(state.prefs.searchProvider)
-            val pkg = com.nijatva.launcher.data.SearchProviders.resolvedPackage(context, provider)
-            pkg?.let {
-                runCatching {
-                    context.packageManager.getApplicationIcon(it)
-                        .toBitmap(width = 72, height = 72)
-                        .asImageBitmap()
-                }.getOrNull()
-            }
-        }
         val searchBar: @Composable () -> Unit = {
             SearchBarButton(
                 onClick = onOpenSearch,
@@ -289,7 +276,36 @@ fun HomeScreen(
                     state.prefs.searchBarOpacity
                 },
                 frosted = state.prefs.frosted,
-                providerIcon = providerIcon,
+                onVoice = {
+                    runCatching {
+                        context.startActivity(
+                            android.content.Intent(android.content.Intent.ACTION_VOICE_COMMAND)
+                                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    }
+                },
+                onCamera = {
+                    // Lens, in the order that works on the most phones: the Google app's own
+                    // activity, then the lens:// scheme, then the web page.
+                    val opened = runCatching {
+                        context.startActivity(
+                            android.content.Intent(
+                                android.content.Intent.ACTION_VIEW,
+                                android.net.Uri.parse("google://lens"),
+                            ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    }.isSuccess
+                    if (!opened) {
+                        runCatching {
+                            context.startActivity(
+                                android.content.Intent(
+                                    android.content.Intent.ACTION_VIEW,
+                                    android.net.Uri.parse("https://lens.google.com/"),
+                                ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
+                        }
+                    }
+                },
             )
         }
         if (!state.prefs.searchAtBottom) {
@@ -1080,7 +1096,8 @@ private fun SearchBarButton(
     radius: Int,
     opacity: Int,
     frosted: Boolean,
-    providerIcon: androidx.compose.ui.graphics.ImageBitmap? = null,
+    onVoice: (() -> Unit)? = null,
+    onCamera: (() -> Unit)? = null,
 ) {
     val shape = RoundedCornerShape(radius.dp)
     Surface(
@@ -1090,28 +1107,47 @@ private fun SearchBarButton(
         border = if (frosted) BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)) else null,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 18.dp),
+            modifier = Modifier.padding(start = 18.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (providerIcon != null) {
-                Image(
-                    bitmap = providerIcon,
-                    contentDescription = null,
-                    modifier = Modifier.size(24.dp),
-                )
-            } else {
-                Icon(
-                    imageVector = Icons.Default.Search,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            // Our own mark, in the place the reference puts its logo.
+            Box(
+                modifier = Modifier
+                    .size(26.dp)
+                    .clip(RoundedCornerShape(9.dp))
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "N",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
                 )
             }
-            Text(
-                text = stringResource(R.string.launcher_search_hint),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+
+            Spacer(modifier = Modifier.weight(1f))
+
+            if (onVoice != null) {
+                IconButton(onClick = onVoice, modifier = Modifier.size(40.dp)) {
+                    Icon(
+                        imageVector = BarIcons.Mic,
+                        contentDescription = "Voice search",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+            }
+            if (onCamera != null) {
+                IconButton(onClick = onCamera, modifier = Modifier.size(40.dp)) {
+                    Icon(
+                        imageVector = BarIcons.Camera,
+                        contentDescription = "Search with Google Lens",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+            }
         }
     }
 }
