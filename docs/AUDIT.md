@@ -54,7 +54,7 @@ Counts: **9 implemented, 10 partial, 1 absent (universal search across contacts/
 | 1 | ~~`HubSearch.kt` is never called~~ — **fixed this round** | `ui/SearchScreen.kt` | now queried off-thread and shown as "From your apps"; an absent hub returns nothing |
 | 2 | ~~`QuickShade.kt` is never called~~ — **fixed this round** | `ui/QuickPanelHost.kt` | wired behind a "Quick panel" gesture, with three tiles that do real work: torch, Appearance, Settings. Wi-Fi and mobile data are not offered at all rather than shown dead |
 | 3 | Dock count had no settings row | `SettingsPages.kt` | the preference existed, but nothing let the user change it, and the real dock ignored it while the preview honoured it — fixed this round |
-| 4 | Widgets cannot be resized or moved | `WidgetStrip.kt` | strip is a column, not a free canvas |
+| 4 | ~~Widgets cannot be resized~~ — **partly fixed** | `WidgetStrip.kt` | three heights (76 / 140 / 220 dp) per widget, stored and applied, with Remove; free positioning on a canvas is still not there |
 | 5 | ~~Grid changes drop items~~ — **checked, not true** | `HomeScreen.kt` | the page grid is a `LazyVerticalGrid`, so extra items scroll; the only `.take()` is the folder preview, which is intended |
 | 6 | "Rows" sets cell height, not a row limit | `HomeScreen.kt` | `cellHeight = maxHeight / rows`; a page with more items than rows x columns scrolls instead of paging |
 | 7 | ~~Universal search has no sources~~ — **mostly fixed** | `SearchScreen.kt` | settings, contacts, photos/video and the hub all search now; messages still missing |
@@ -91,6 +91,7 @@ or making it page is a decision for the next round, not a data-loss fix.
 4. **Bug 7** — universal search: settings, contacts and MediaStore files are in. Messages
    still missing: reading SMS needs `READ_SMS`, which Play restricts to default-SMS apps,
    so a launcher cannot ship it on the store. Left out deliberately.
-5. **Bug 4** — widget resize, the largest remaining piece.
+5. **Bug 4** — widget height is in. Free placement on a canvas is the remaining half, and it
+   is a rewrite of the workspace model, not a patch.
 
 Nothing in this list is a redesign. Every item is a fix to something already built.

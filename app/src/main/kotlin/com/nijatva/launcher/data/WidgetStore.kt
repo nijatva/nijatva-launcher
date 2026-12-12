@@ -18,6 +18,24 @@ class WidgetStore(context: Context) {
     var ids by mutableStateOf(read())
         private set
 
+    /**
+     * How tall each widget is drawn: 1 small, 2 medium, 3 large.
+     *
+     * The system gives a widget its own height, and the host view is happy to be told to be
+     * taller or shorter than that — which is the one resize a stacked strip can honestly
+     * offer. Width is the page width, so it is not a thing to set.
+     */
+    var heights by mutableStateOf(readHeights())
+        private set
+
+    fun heightOf(id: Int): Int = heights[id] ?: 1
+
+    fun setHeight(id: Int, level: Int) {
+        val clamped = level.coerceIn(1, 3)
+        heights = heights + (id to clamped)
+        write()
+    }
+
     fun add(id: Int) {
         if (id in ids) return
         ids = ids + id
@@ -27,12 +45,28 @@ class WidgetStore(context: Context) {
     fun remove(id: Int) {
         if (id !in ids) return
         ids = ids - id
+        heights = heights - id
         write()
     }
 
     private fun write() {
-        prefs.edit().putString(KEY_IDS, ids.joinToString(SEPARATOR)).apply()
+        val encoded = heights.entries.joinToString(";") { "${it.key}:${it.value}" }
+        prefs.edit()
+            .putString(KEY_IDS, ids.joinToString(SEPARATOR))
+            .putString(KEY_HEIGHTS, encoded)
+            .apply()
     }
+
+    private fun readHeights(): Map<Int, Int> =
+        prefs.getString(KEY_HEIGHTS, null)
+            ?.split(";")
+            ?.mapNotNull { pair ->
+                val id = pair.substringBefore(":").trim().toIntOrNull() ?: return@mapNotNull null
+                val level = pair.substringAfter(":", "1").trim().toIntOrNull() ?: 1
+                id to level.coerceIn(1, 3)
+            }
+            ?.toMap()
+            ?: emptyMap()
 
     private fun read(): List<Int> =
         prefs.getString(KEY_IDS, null)
@@ -43,6 +77,7 @@ class WidgetStore(context: Context) {
     companion object {
         private const val FILE = "nijatva_launcher_widgets"
         private const val KEY_IDS = "ids"
+        private const val KEY_HEIGHTS = "heights"
         private const val SEPARATOR = ","
     }
 }

@@ -30,6 +30,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -64,18 +65,36 @@ import com.nijatva.launcher.R
  * widget reaches the widget itself instead of a menu this launcher stole from it.
  */
 @Composable
-fun WidgetStrip(host: AppWidgetHost, ids: List<Int>, cornerRadius: Int = 16) {
+fun WidgetStrip(
+    host: AppWidgetHost,
+    ids: List<Int>,
+    cornerRadius: Int = 16,
+    heights: Map<Int, Int> = emptyMap(),
+    onLongPress: (Int) -> Unit = {},
+) {
     val context = LocalContext.current
     val manager = remember(context) { AppWidgetManager.getInstance(context) }
 
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         for (id in ids) {
             key(id) {
+                // Three honest sizes, not a free drag: a stacked strip has one width and a
+                // height the user picks.
+                val level = (heights[id] ?: 1).coerceIn(1, 3)
+                val height = when (level) {
+                    3 -> 220.dp
+                    2 -> 140.dp
+                    else -> 76.dp
+                }
                 AndroidView(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 72.dp)
-                        .clip(RoundedCornerShape(cornerRadius.dp)),
+                        .height(height)
+                        .clip(RoundedCornerShape(cornerRadius.dp))
+                        .combinedClickable(
+                            onClick = { },
+                            onLongClick = { onLongPress(id) },
+                        ),
                     factory = { ctx -> widgetView(ctx, host, manager, id) },
                 )
             }

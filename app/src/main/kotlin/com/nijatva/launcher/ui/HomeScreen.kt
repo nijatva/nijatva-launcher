@@ -133,6 +133,7 @@ fun HomeScreen(
 
     var showHomeMenu by remember { mutableStateOf(false) }
     var showQuickPanel by remember { mutableStateOf(false) }
+    var widgetSizing by remember { mutableStateOf<Int?>(null) }
     var showWidgets by remember { mutableStateOf(false) }
     var actionTarget by remember { mutableStateOf<AppEntry?>(null) }
     var actionSource by remember { mutableStateOf(AppSource.HOME) }
@@ -350,6 +351,8 @@ fun HomeScreen(
                 host = widgetHost,
                 ids = state.widgets.ids,
                 cornerRadius = state.prefs.widgetRadius,
+                heights = state.widgets.heights,
+                onLongPress = { id -> widgetSizing = id },
             )
         }
 
@@ -497,6 +500,45 @@ fun HomeScreen(
             folderId = menuId,
             onDismiss = { folderMenuId = null },
             onOpenFolder = { openFolderId = menuId },
+        )
+    }
+
+    val sizing = widgetSizing
+    if (sizing != null) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { widgetSizing = null },
+            title = { Text(text = "Widget size") },
+            text = {
+                Column {
+                    for ((level, label) in listOf(1 to "Small", 2 to "Medium", 3 to "Large")) {
+                        val selected = state.widgets.heightOf(sizing) == level
+                        Text(
+                            text = if (selected) "$label ✓" else label,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = if (selected) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    state.widgets.setHeight(sizing, level)
+                                    widgetSizing = null
+                                }
+                                .padding(vertical = 12.dp),
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    state.widgets.remove(sizing)
+                    widgetSizing = null
+                }) {
+                    Text(text = "Remove")
+                }
+            },
         )
     }
 
