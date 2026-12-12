@@ -78,8 +78,26 @@ class LauncherPrefs(context: Context) {
     }
 
     /** The icon pack in use, as its package name; blank means the app's own icon. */
-    var iconPack by mutableStateOf(prefs.getString(KEY_ICON_PACK, "").orEmpty())
-        private set
+    // The pack change also invalidates the parsed filters and the converted bitmaps.
+    private val iconPackPref = StringPref(
+        key = KEY_ICON_PACK,
+        defaultValue = "",
+        prefs = prefs,
+        onChange = {
+            IconPacks.clearCache()
+            com.nijatva.launcher.helper.IconBitmaps.clear()
+        },
+    )
+
+    val iconPack: String get() = iconPackPref.get()
+
+    /** Every Pref object, so a restore can make them all re-read. */
+    private val prefObjects: List<Pref<*>>
+        get() = listOf(
+            iconPackPref, blurRadiusPref, folderRadiusPref, folderColourPref,
+            twoFingerUpPref, twoFingerDownPref, gridPaddingPref, frequentlyUsedPref,
+            smartFoldersPref, searchProviderPref,
+        )
 
     /** Everything the user changed, as one JSON object, for a backup file. */
     fun exportJson(): String {
@@ -123,6 +141,9 @@ class LauncherPrefs(context: Context) {
         }
         editor.apply()
 
+        // The objects above cache their value; a restore has just replaced it on disk.
+        prefObjects.forEach { it.invalidate() }
+
         // Re-read the in-memory copies so the UI reflects the restored file at once.
         layout = loadLayout()
         dock = readList(KEY_DOCK)
@@ -130,17 +151,30 @@ class LauncherPrefs(context: Context) {
         return true
     }
 
-    fun chooseIconPack(packageName: String) {
-        prefs.edit().putString(KEY_ICON_PACK, packageName).apply()
-        iconPack = packageName
-        // The parsed filters and the converted bitmaps both describe the old pack.
-        IconPacks.clearCache()
-        com.nijatva.launcher.helper.IconBitmaps.clear()
-    }
+    fun chooseIconPack(packageName: String) = iconPackPref.set(packageName)
 
     /** App names under the icons. Off is the "clean" look. */
     var showLabels by mutableStateOf(prefs.getBoolean(KEY_SHOW_LABELS, true))
         private set
+
+    /** Names under the dock icons, which most phones keep off. */
+    var dockLabels by mutableStateOf(prefs.getBoolean(KEY_DOCK_LABELS, false))
+        private set
+
+    fun toggleDockLabels(on: Boolean) {
+        prefs.edit().putBoolean(KEY_DOCK_LABELS, on).apply()
+        dockLabels = on
+    }
+
+    /** How many icons wide a folder's preview grid is. */
+    var folderColumns by mutableIntStateOf(prefs.getInt(KEY_FOLDER_COLS, 3).coerceIn(2, 4))
+        private set
+
+    fun changeFolderColumns(count: Int) {
+        val clamped = count.coerceIn(2, 4)
+        prefs.edit().putInt(KEY_FOLDER_COLS, clamped).apply()
+        folderColumns = clamped
+    }
 
     /** Draw the blurred wallpaper behind the drawer and folders. */
     var blurEnabled by mutableStateOf(prefs.getBoolean(KEY_BLUR, false))
@@ -153,15 +187,18 @@ class LauncherPrefs(context: Context) {
     }
 
     /** How strong that blur is, 1-25. */
-    var blurRadius by mutableIntStateOf(prefs.getInt(KEY_BLUR_RADIUS, 12).coerceIn(1, 25))
-        private set
+    // One object: key, default, range, value and the cache clear that belongs to it.
+    private val blurRadiusPref = IntPref(
+        key = KEY_BLUR_RADIUS,
+        defaultValue = 12,
+        prefs = prefs,
+        range = 1..25,
+        onChange = { com.nijatva.launcher.helper.WallpaperBlur.clear() },
+    )
 
-    fun changeBlurRadius(value: Int) {
-        val clamped = value.coerceIn(1, 25)
-        prefs.edit().putInt(KEY_BLUR_RADIUS, clamped).apply()
-        blurRadius = clamped
-        com.nijatva.launcher.helper.WallpaperBlur.clear()
-    }
+    val blurRadius: Int get() = blurRadiusPref.get()
+
+    fun changeBlurRadius(value: Int) = blurRadiusPref.set(value)
 
     /** Reopen the drawer where it was left. */
     var keepScrollState by mutableStateOf(prefs.getBoolean(KEY_KEEP_SCROLL, true))
@@ -198,68 +235,57 @@ class LauncherPrefs(context: Context) {
     }
 
     /** Corner radius of a folder tile, in dp. */
-    var folderRadius by mutableIntStateOf(prefs.getInt(KEY_FOLDER_RADIUS, 18).coerceIn(0, 32))
-        private set
+    private val folderRadiusPref = IntPref(
+        key = KEY_FOLDER_RADIUS,
+        defaultValue = 18,
+        prefs = prefs,
+        range = 0..32,
+    )
 
-    fun changeFolderRadius(dp: Int) {
-        val clamped = dp.coerceIn(0, 32)
-        prefs.edit().putInt(KEY_FOLDER_RADIUS, clamped).apply()
-        folderRadius = clamped
-    }
+    val folderRadius: Int get() = folderRadiusPref.get()
+
+    fun changeFolderRadius(dp: Int) = folderRadiusPref.set(dp)
 
     /** Folder surface, as an ARGB colour. Zero means "the theme's own surface". */
-    var folderColour by mutableIntStateOf(prefs.getInt(KEY_FOLDER_COLOUR, 0))
-        private set
+    private val folderColourPref = IntPref(
+        key = KEY_FOLDER_COLOUR,
+        defaultValue = 0,
+        prefs = prefs,
+    )
 
-    fun changeFolderColour(argb: Int) {
-        prefs.edit().putInt(KEY_FOLDER_COLOUR, argb).apply()
-        folderColour = argb
-    }
+    val folderColour: Int get() = folderColourPref.get()
+
+    fun changeFolderColour(argb: Int) = folderColourPref.set(argb)
 
     /** Action for a two-finger swipe up, and for down. */
-    var twoFingerUp by mutableIntStateOf(prefs.getInt(KEY_TWO_UP, ACTION_NOTHING))
-        private set
+    private val twoFingerUpPref = IntPref(KEY_TWO_UP, ACTION_NOTHING, prefs)
+    val twoFingerUp: Int get() = twoFingerUpPref.get()
+    fun changeTwoFingerUp(action: Int) = twoFingerUpPref.set(action)
 
-    fun changeTwoFingerUp(action: Int) {
-        prefs.edit().putInt(KEY_TWO_UP, action).apply()
-        twoFingerUp = action
-    }
-
-    var twoFingerDown by mutableIntStateOf(prefs.getInt(KEY_TWO_DOWN, ACTION_NOTHING))
-        private set
-
-    fun changeTwoFingerDown(action: Int) {
-        prefs.edit().putInt(KEY_TWO_DOWN, action).apply()
-        twoFingerDown = action
-    }
+    private val twoFingerDownPref = IntPref(KEY_TWO_DOWN, ACTION_NOTHING, prefs)
+    val twoFingerDown: Int get() = twoFingerDownPref.get()
+    fun changeTwoFingerDown(action: Int) = twoFingerDownPref.set(action)
 
     /** Space between the grid and the screen edge, in dp. */
-    var gridPadding by mutableIntStateOf(prefs.getInt(KEY_GRID_PADDING, 12).coerceIn(0, 32))
-        private set
+    private val gridPaddingPref = IntPref(KEY_GRID_PADDING, 12, prefs, range = 0..32)
 
-    fun changeGridPadding(dp: Int) {
-        val clamped = dp.coerceIn(0, 32)
-        prefs.edit().putInt(KEY_GRID_PADDING, clamped).apply()
-        gridPadding = clamped
-    }
+    val gridPadding: Int get() = gridPaddingPref.get()
+
+    fun changeGridPadding(dp: Int) = gridPaddingPref.set(dp)
 
     /** A row of the apps opened most often, above the grid. */
-    var frequentlyUsed by mutableStateOf(prefs.getBoolean(KEY_FREQUENT, true))
-        private set
+    private val frequentlyUsedPref = BoolPref(KEY_FREQUENT, true, prefs)
 
-    fun toggleFrequentlyUsed(on: Boolean) {
-        prefs.edit().putBoolean(KEY_FREQUENT, on).apply()
-        frequentlyUsed = on
-    }
+    val frequentlyUsed: Boolean get() = frequentlyUsedPref.get()
+
+    fun toggleFrequentlyUsed(on: Boolean) = frequentlyUsedPref.set(on)
 
     /** Group the drawer by what an app is for, instead of one long list. */
-    var smartFolders by mutableStateOf(prefs.getBoolean(KEY_SMART_FOLDERS, false))
-        private set
+    private val smartFoldersPref = BoolPref(KEY_SMART_FOLDERS, false, prefs)
 
-    fun toggleSmartFolders(on: Boolean) {
-        prefs.edit().putBoolean(KEY_SMART_FOLDERS, on).apply()
-        smartFolders = on
-    }
+    val smartFolders: Boolean get() = smartFoldersPref.get()
+
+    fun toggleSmartFolders(on: Boolean) = smartFoldersPref.set(on)
 
     /** True: home holds favourites and a separate drawer holds everything. False: one grid. */
     var separateDrawer by mutableStateOf(prefs.getBoolean(KEY_SEPARATE_DRAWER, true))
@@ -282,6 +308,16 @@ class LauncherPrefs(context: Context) {
         private set
 
     /** Icon corner radius, percent of half the size. 50 is a circle. */
+    /** The icon mask by name; see IconShapes. */
+    var iconShape by mutableStateOf(prefs.getString(KEY_ICON_SHAPE, "Rounded").orEmpty())
+        private set
+
+    fun chooseIconShape(name: String) {
+        prefs.edit().putString(KEY_ICON_SHAPE, name).apply()
+        iconShape = name
+        com.nijatva.launcher.helper.IconBitmaps.clear()
+    }
+
     var iconRadius by mutableIntStateOf(prefs.getInt(KEY_ICON_RADIUS, 22).coerceIn(0, 50))
         private set
 
@@ -327,13 +363,11 @@ class LauncherPrefs(context: Context) {
 
     /** Which engine the web row opens: 0 system, 1 DuckDuckGo, 2 Startpage, 3 custom. */
     /** The chosen search provider, by id; see SearchProviders. */
-    var searchProvider by mutableStateOf(prefs.getString(KEY_SEARCH_PROVIDER, "local").orEmpty())
-        private set
+    private val searchProviderPref = StringPref(KEY_SEARCH_PROVIDER, "local", prefs)
 
-    fun chooseSearchProvider(id: String) {
-        prefs.edit().putString(KEY_SEARCH_PROVIDER, id).apply()
-        searchProvider = id
-    }
+    val searchProvider: String get() = searchProviderPref.get()
+
+    fun chooseSearchProvider(id: String) = searchProviderPref.set(id)
 
     var searchEngine by mutableIntStateOf(prefs.getInt(KEY_SEARCH_ENGINE, 0).coerceIn(0, 3))
         private set
@@ -1017,6 +1051,8 @@ class LauncherPrefs(context: Context) {
         private const val KEY_GRID_PADDING = "grid_padding"
         private const val KEY_INFINITE = "infinite_scroll"
         private const val KEY_BLUR = "blur_enabled"
+        private const val KEY_DOCK_LABELS = "dock_labels"
+        private const val KEY_FOLDER_COLS = "folder_columns"
         private const val KEY_BLUR_RADIUS = "blur_radius"
         private const val KEY_KEEP_SCROLL = "keep_scroll_state"
         private const val KEY_DRAWER_LIST_INDEX = "drawer_list_index"
@@ -1074,6 +1110,7 @@ class LauncherPrefs(context: Context) {
         private const val KEY_FOLDER_PREVIEW = "folderPreview"
         private const val KEY_ONBOARDED = "onboarded"
         private const val KEY_ICON_RADIUS = "iconRadius"
+        private const val KEY_ICON_SHAPE = "iconShape"
         private const val KEY_ACCENT = "accentPalette"
         private const val KEY_ADD_NEW = "addNewApps"
         private const val KEY_SEARCH_BOTTOM = "searchAtBottom"

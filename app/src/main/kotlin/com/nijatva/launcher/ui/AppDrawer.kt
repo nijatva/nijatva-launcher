@@ -80,6 +80,10 @@ fun AppDrawer(
     onOpenSearch: () -> Unit,
 ) {
     val context = LocalContext.current
+    androidx.compose.runtime.CompositionLocalProvider(
+        LocalIconShape provides state.prefs.iconShape,
+        LocalIconRadius provides state.prefs.iconRadius,
+    ) {
     var filter by remember { mutableIntStateOf(FILTER_PERSONAL) }
     var actionTarget by remember { mutableStateOf<AppEntry?>(null) }
     var suiteOpen by remember { mutableStateOf(false) }
@@ -409,6 +413,7 @@ fun AppDrawer(
                 }
             }
         }
+    }
     }
 
     val target = actionTarget

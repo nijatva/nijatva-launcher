@@ -117,6 +117,10 @@ fun HomeScreen(
     onOpenSearch: () -> Unit,
 ) {
     val context = LocalContext.current
+    androidx.compose.runtime.CompositionLocalProvider(
+        LocalIconShape provides state.prefs.iconShape,
+        LocalIconRadius provides state.prefs.iconRadius,
+    ) {
     val separate = state.prefs.separateDrawer
     val pageCount = if (separate) state.prefs.layout.pages.size else 1
     val realPages = if (state.prefs.separateDrawer) state.prefs.layout.pages.size.coerceAtLeast(1) else 1
@@ -486,6 +490,7 @@ fun HomeScreen(
             },
         )
     }
+    }
 }
 
 /** One page of the home screen: a grid that can be rearranged by holding an icon. */
@@ -661,7 +666,7 @@ private fun HomePage(
                     } else {
                         FolderTileView(
                             tile = tile,
-                            columns = state.prefs.folderPreview,
+                            columns = state.prefs.folderColumns,
                             showLabel = showLabels,
                             modifier = Modifier.height(cellHeight),
                             onClick = { onOpenFolder(tile.id) },
@@ -1145,11 +1150,22 @@ fun Dock(
                             )
                             .padding(6.dp),
                     ) {
-                        AppIcon(
-                            entry = entry,
-                            size = 44.dp * (state.prefs.dockIconSize / 100f),
-                            badge = if (state.prefs.badgesEnabled) BadgeStore.countFor(entry.packageName) else 0,
-                        )
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            AppIcon(
+                                entry = entry,
+                                size = 44.dp * (state.prefs.dockIconSize / 100f),
+                                badge = if (state.prefs.badgesEnabled) BadgeStore.countFor(entry.packageName) else 0,
+                            )
+                            if (state.prefs.dockLabels) {
+                                Text(
+                                    text = entry.label,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onBackground,
+                                    maxLines = 1,
+                                    modifier = Modifier.padding(top = 2.dp),
+                                )
+                            }
+                        }
                     }
                 }
             }

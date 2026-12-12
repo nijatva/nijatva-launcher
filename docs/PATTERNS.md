@@ -5,6 +5,28 @@ Every rule here exists because the same mistake shipped more than once. The chec
 
 ## 1. A preference is one declaration, not two
 
+This is now enforced by the code, not just written down: `Pref.kt` holds `BoolPref`,
+`IntPref`, `FloatPref` and `StringPref`. A setting is one object with its key, default,
+range, current value and side effect; reading is `get()` and writing is `set()`.
+
+```kotlin
+private val blurRadiusPref = IntPref(
+    key = "blur_radius",
+    defaultValue = 12,
+    prefs = prefs,
+    range = 1..25,
+    onChange = { WallpaperBlur.clear() },
+)
+
+val blurRadius: Int get() = blurRadiusPref.get()
+fun changeBlurRadius(value: Int) = blurRadiusPref.set(value)
+```
+
+The public name stays a `val` with a getter, so every call site keeps working, and there is
+no second declaration that can collide. New settings use this shape.
+
+The long version, for the settings not yet migrated:
+
 Lawnchair writes a preference as a single object:
 
 ```kotlin

@@ -40,14 +40,6 @@ import com.nijatva.launcher.data.LauncherState
 /** Icon shape, as four presets rather than a bare number. */
 @Composable
 fun IconShapePage(state: LauncherState, onBack: () -> Unit) {
-    // Corner radius, as a percentage of the icon's half-width.
-    val shapes = listOf(
-        Triple("Square", 0, 0f),
-        Triple("Rounded", 22, 0.22f),
-        Triple("Squircle", 35, 0.35f),
-        Triple("Circle", 50, 0.5f),
-    )
-
     SettingsPage(title = "Icon shape", onBack = onBack) {
         HomePreview(prefs = state.prefs, modifier = Modifier.padding(bottom = 12.dp))
 
@@ -58,47 +50,51 @@ fun IconShapePage(state: LauncherState, onBack: () -> Unit) {
                 color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-            ) {
-                shapes.forEach { (name, radius, fraction) ->
-                    val selected = state.prefs.iconRadius == radius
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(
-                            modifier = Modifier
-                                .size(54.dp)
-                                .clip(if (fraction >= 0.5f) CircleShape else RoundedCornerShape((54 * fraction).dp))
-                                .background(MaterialTheme.colorScheme.surfaceVariant)
-                                .then(
-                                    if (selected) {
-                                        Modifier.border(
-                                            2.dp,
-                                            MaterialTheme.colorScheme.primary,
-                                            if (fraction >= 0.5f) CircleShape else RoundedCornerShape((54 * fraction).dp),
-                                        )
-                                    } else {
-                                        Modifier
-                                    }
-                                )
-                                .clickable { state.prefs.setCornerRadius(radius) },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            if (selected) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Check,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(22.dp),
-                                )
+            // Seven shapes, drawn as themselves rather than as a radius.
+            val rows = IconShapes.names.chunked(4)
+            for (row in rows) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                ) {
+                    for (name in row) {
+                        val selected = state.prefs.iconShape == name
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Box(
+                                modifier = Modifier
+                                    .size(50.dp)
+                                    .clip(IconShapes.shapeFor(name, 50.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                                    .then(
+                                        if (selected) {
+                                            Modifier.border(
+                                                2.dp,
+                                                MaterialTheme.colorScheme.primary,
+                                                IconShapes.shapeFor(name, 50.dp),
+                                            )
+                                        } else {
+                                            Modifier
+                                        }
+                                    )
+                                    .clickable { state.prefs.chooseIconShape(name) },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (selected) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Check,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                }
                             }
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = name,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = name,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
                     }
                 }
             }

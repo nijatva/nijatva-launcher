@@ -60,6 +60,9 @@ import kotlinx.coroutines.delay
 /** The icon corner radius chosen in Style, read by every icon without a parameter. */
 val LocalIconRadius = androidx.compose.runtime.compositionLocalOf { 22 }
 
+/** The named mask, which wins over the radius when a shape has been chosen. */
+val LocalIconShape = androidx.compose.runtime.compositionLocalOf { "Rounded" }
+
 /** An app's own icon, or its initial when the package ships none. */
 @Composable
 fun AppIcon(
@@ -68,9 +71,10 @@ fun AppIcon(
     modifier: Modifier = Modifier,
     badge: Int = 0,
     radius: Int = LocalIconRadius.current,
+    shapeName: String = LocalIconShape.current,
 ) {
-    // A mask over the art, not a redraw. 50% of half the size is a circle.
-    val mask = if (radius >= 50) CircleShape else RoundedCornerShape(percent = radius)
+    // A mask over the art, not a redraw.
+    val mask = IconShapes.shapeFor(shapeName, size)
     val px = with(LocalDensity.current) { size.roundToPx() }
     // Warmed off-thread by IconBitmaps.preload(); the inline conversion is the fallback for
     // a tile that appears before the preload reaches it.

@@ -427,6 +427,15 @@ fun HomeScreenSettingsPage(
 @Composable
 fun DockSettingsPage(state: LauncherState, onBack: () -> Unit) {
     SettingsPage(title = stringResource(R.string.settings_page_dock), onBack = onBack) {
+        SettingCard {
+            ToggleRow(
+                title = "Show labels",
+                caption = "Names under the dock icons",
+                checked = state.prefs.dockLabels,
+                onChange = { state.prefs.toggleDockLabels(it) },
+            )
+        }
+
         SectionHeader(text = stringResource(R.string.settings_page_dock))
         ToggleRow(
             title = stringResource(R.string.settings_show_dock),
@@ -611,6 +620,15 @@ fun DrawerSettingsPage(state: LauncherState, onBack: () -> Unit) {
 fun FoldersSettingsPage(state: LauncherState, onBack: () -> Unit) {
     SettingsPage(title = stringResource(R.string.settings_page_folders), onBack = onBack) {
         SettingCard {
+            Stepper(
+                title = "Preview columns",
+                value = state.prefs.folderColumns,
+                min = 2,
+                max = 4,
+                suffix = "",
+                onChange = { state.prefs.changeFolderColumns(it) },
+            )
+            CardDivider()
             Stepper(
                 title = "Corner radius",
                 value = state.prefs.folderRadius,
