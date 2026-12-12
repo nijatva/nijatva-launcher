@@ -138,9 +138,14 @@ fun AppDrawer(
         LocalIconShape provides state.prefs.iconShape,
         LocalIconRadius provides state.prefs.iconRadius,
     ) {
-    Box(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
-        // The wallpaper, blurred, sits behind everything. Null on a live wallpaper, in which
-        // case the drawer simply keeps the theme's own background.
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .statusBarsPadding(),
+    ) {
+        // The wallpaper, blurred, sits on the solid floor. Null on a live wallpaper, in which
+        // case the theme's own background is what shows.
         if (state.prefs.blurEnabled) {
             val blurred = remember(state.prefs.blurRadius) {
                 com.nijatva.launcher.helper.WallpaperBlur.bitmap(context, state.prefs.blurRadius)
@@ -214,26 +219,51 @@ fun AppDrawer(
             }
 
             // ---------------------------------------------------------------- tabs
+            // A segmented pill, the way Lawnchair draws profile tabs: one rounded track with
+            // the chosen label filled in, rather than three separate chips.
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                FilterChip(
-                    selected = filter == FILTER_PERSONAL,
-                    onClick = { filter = FILTER_PERSONAL },
-                    label = { Text(stringResource(R.string.drawer_personal)) },
+                val tabs = listOf(
+                    FILTER_PERSONAL to stringResource(R.string.drawer_personal),
+                    FILTER_NIJATVA to "Nijatva",
+                    FILTER_WORK to stringResource(R.string.drawer_work),
                 )
-                FilterChip(
-                    selected = filter == FILTER_NIJATVA,
-                    onClick = { filter = FILTER_NIJATVA },
-                    label = { Text("Nijatva") },
-                )
-                FilterChip(
-                    selected = filter == FILTER_WORK,
-                    onClick = { filter = FILTER_WORK },
-                    enabled = work != null,
-                    label = { Text(stringResource(R.string.drawer_work)) },
-                )
+                for ((id, label) in tabs) {
+                    val selected = filter == id
+                    val enabled = id != FILTER_WORK || work != null
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(
+                                if (selected) {
+                                    MaterialTheme.colorScheme.primaryContainer
+                                } else {
+                                    androidx.compose.ui.graphics.Color.Transparent
+                                }
+                            )
+                            .clickable(enabled = enabled) { filter = id }
+                            .padding(vertical = 10.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = when {
+                                !enabled -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                                selected -> MaterialTheme.colorScheme.onPrimaryContainer
+                                else -> MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        )
+                    }
+                }
             }
 
             // ---------------------------------------------------------------- the suite

@@ -3,6 +3,9 @@ package com.nijatva.launcher.ui
 import android.appwidget.AppWidgetHost
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.graphics.drawable.toBitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -262,6 +265,17 @@ fun HomeScreen(
                 showTime = state.prefs.glanceTime,
             )
         }
+        val providerIcon = remember(state.prefs.searchProvider) {
+            val provider = com.nijatva.launcher.data.SearchProviders.byId(state.prefs.searchProvider)
+            val pkg = com.nijatva.launcher.data.SearchProviders.resolvedPackage(context, provider)
+            pkg?.let {
+                runCatching {
+                    context.packageManager.getApplicationIcon(it)
+                        .toBitmap(width = 72, height = 72)
+                        .asImageBitmap()
+                }.getOrNull()
+            }
+        }
         val searchBar: @Composable () -> Unit = {
             SearchBarButton(
                 onClick = onOpenSearch,
@@ -272,6 +286,7 @@ fun HomeScreen(
                     state.prefs.searchBarOpacity
                 },
                 frosted = state.prefs.frosted,
+                providerIcon = providerIcon,
             )
         }
         if (!state.prefs.searchAtBottom) {
@@ -1022,7 +1037,13 @@ private fun PageDots(
 
 /** The search field on the home screen is a door, not a field: tapping it opens search. */
 @Composable
-private fun SearchBarButton(onClick: () -> Unit, radius: Int, opacity: Int, frosted: Boolean) {
+private fun SearchBarButton(
+    onClick: () -> Unit,
+    radius: Int,
+    opacity: Int,
+    frosted: Boolean,
+    providerIcon: androidx.compose.ui.graphics.ImageBitmap? = null,
+) {
     val shape = RoundedCornerShape(radius.dp)
     Surface(
         modifier = Modifier.fillMaxWidth().height(52.dp).clip(shape).clickable(onClick = onClick),
@@ -1035,11 +1056,19 @@ private fun SearchBarButton(onClick: () -> Unit, radius: Int, opacity: Int, fros
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Icon(
-                imageVector = Icons.Default.Search,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            if (providerIcon != null) {
+                Image(
+                    bitmap = providerIcon,
+                    contentDescription = null,
+                    modifier = Modifier.size(24.dp),
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Default.Search,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             Text(
                 text = stringResource(R.string.launcher_search_hint),
                 style = MaterialTheme.typography.bodyLarge,
