@@ -57,7 +57,7 @@ Counts: **9 implemented, 10 partial, 1 absent (universal search across contacts/
 | 4 | Widgets cannot be resized or moved | `WidgetStrip.kt` | strip is a column, not a free canvas |
 | 5 | ~~Grid changes drop items~~ — **checked, not true** | `HomeScreen.kt` | the page grid is a `LazyVerticalGrid`, so extra items scroll; the only `.take()` is the folder preview, which is intended |
 | 6 | "Rows" sets cell height, not a row limit | `HomeScreen.kt` | `cellHeight = maxHeight / rows`; a page with more items than rows x columns scrolls instead of paging |
-| 7 | ~~Universal search has no sources~~ — **partly fixed** | `SearchScreen.kt` | settings and contacts added (`LocalSearch.kt`), hub wired; files and messages still missing |
+| 7 | ~~Universal search has no sources~~ — **mostly fixed** | `SearchScreen.kt` | settings, contacts, photos/video and the hub all search now; messages still missing |
 
 Bug 5 was wrong and is corrected above. It was written from reading `HomeLayout` alone, where
 pages are flat lists with no positions; the rendering side turns out to scroll, so nothing is
@@ -88,8 +88,9 @@ or making it page is a decision for the next round, not a data-loss fix.
    wiring it means either accepting a limited panel or dropping it. Left in place, untouched.
 3. ~~**Bug 3**~~ — fixed: the dock count is a settings row, the real dock respects it, and
    the range is the specification's 3–10 instead of 3–5.
-4. **Bug 7** — universal search: settings and contacts are in. Files (MediaStore) and
-   messages still missing, and both need their own permission work.
+4. **Bug 7** — universal search: settings, contacts and MediaStore files are in. Messages
+   still missing: reading SMS needs `READ_SMS`, which Play restricts to default-SMS apps,
+   so a launcher cannot ship it on the store. Left out deliberately.
 5. **Bug 4** — widget resize, the largest remaining piece.
 
 Nothing in this list is a redesign. Every item is a fix to something already built.

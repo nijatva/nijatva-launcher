@@ -20,6 +20,16 @@
     -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
 
+    <!--
+      Photos and video in search, the same deal: declared, never requested on its own.
+      Android 13 split storage into media types; the old permission covers 12 and below.
+    -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
+
     <queries>
         <package android:name="com.nijatva.vault" />
         <!-- Which activities can be opened: the app grid, and nothing else about them. -->

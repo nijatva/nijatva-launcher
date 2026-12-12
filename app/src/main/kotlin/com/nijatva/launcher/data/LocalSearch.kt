@@ -16,7 +16,7 @@ data class LocalHit(
     val intent: Intent,
     val kind: Kind,
 ) {
-    enum class Kind { SETTING, CONTACT }
+    enum class Kind { SETTING, CONTACT, FILE }
 }
 
 /**
@@ -134,11 +134,87 @@ object LocalSearch {
         }.getOrNull().orEmpty()
     }
 
+    /** The media permissions this device needs, which differ by API level. */
+    fun mediaPermissions(): Array<String> = if (android.os.Build.VERSION.SDK_INT >= 33) {
+        arrayOf(
+            Manifest.permission.READ_MEDIA_IMAGES,
+            Manifest.permission.READ_MEDIA_VIDEO,
+        )
+    } else {
+        arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+    }
+
+    /**
+     * Files by name: pictures, video and audio.
+     *
+     * MediaStore only, not a scan of the filesystem — it is the index Android maintains, it
+     * is fast, and it needs no storage permission of its own. Returns nothing when the
+     * permission has not been granted, which is the default.
+     */
+    fun files(
+        context: Context,
+        query: String,
+        limit: Int = 3,
+        enabled: Boolean = false,
+    ): List<LocalHit> {
+        if (!enabled) return emptyList()
+        val needle = query.trim()
+        if (needle.length < 2) return emptyList()
+
+        val allowed = mediaPermissions().all { permission ->
+            context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
+        }
+        if (!allowed) return emptyList()
+
+        val collection = android.provider.MediaStore.Files.getContentUri("external")
+        val projection = arrayOf(
+            android.provider.MediaStore.Files.FileColumns._ID,
+            android.provider.MediaStore.Files.FileColumns.DISPLAY_NAME,
+            android.provider.MediaStore.Files.FileColumns.MIME_TYPE,
+        )
+        val selection =
+            "${android.provider.MediaStore.Files.FileColumns.DISPLAY_NAME} LIKE ?"
+        val args = arrayOf("%$needle%")
+        val order = "${android.provider.MediaStore.Files.FileColumns.DATE_MODIFIED} DESC"
+
+        return runCatching {
+            context.contentResolver.query(collection, projection, selection, args, order)?.use { c ->
+                buildList {
+                    while (c.moveToNext() && size < limit) {
+                        val id = c.getLong(0)
+                        val name = c.getString(1) ?: continue
+                        val mime = c.getString(2).orEmpty()
+                        val uri = android.content.ContentUris.withAppendedId(collection, id)
+                        add(
+                            LocalHit(
+                                id = "file-$id",
+                                title = name,
+                                subtitle = when {
+                                    mime.startsWith("image/") -> "Photo"
+                                    mime.startsWith("video/") -> "Video"
+                                    mime.startsWith("audio/") -> "Audio"
+                                    else -> "File"
+                                },
+                                intent = Intent(Intent.ACTION_VIEW, uri)
+                                    .setDataAndType(uri, mime.ifBlank { "*/*" })
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION),
+                                kind = LocalHit.Kind.FILE,
+                            )
+                        )
+                    }
+                }
+            }
+        }.getOrNull().orEmpty()
+    }
+
     /** Everything local, settings first because they never need a permission. */
     fun search(
         context: Context,
         query: String,
         contactsOn: Boolean = false,
+        filesOn: Boolean = false,
     ): List<LocalHit> =
-        settings(context, query) + contacts(context, query, enabled = contactsOn)
+        settings(context, query) +
+            contacts(context, query, enabled = contactsOn) +
+            files(context, query, enabled = filesOn)
 }

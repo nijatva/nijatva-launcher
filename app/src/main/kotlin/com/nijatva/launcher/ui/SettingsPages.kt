@@ -1064,6 +1064,34 @@ fun OptionalFeaturesPage(state: LauncherState, onBack: () -> Unit) {
             },
         )
 
+        val mediaPermissions = com.nijatva.launcher.data.LocalSearch.mediaPermissions()
+        val filesGranted = mediaPermissions.all {
+            androidx.core.content.ContextCompat.checkSelfPermission(context, it) ==
+                android.content.pm.PackageManager.PERMISSION_GRANTED
+        }
+        val filesLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+            androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions(),
+        ) { result ->
+            state.prefs.setFilesInSearch(result.values.all { it })
+        }
+
+        ToggleRow(
+            title = "Photos and video in search",
+            caption = if (filesGranted) {
+                "Pictures and clips appear in search results"
+            } else {
+                "Off. Turning this on asks for the media permission."
+            },
+            checked = filesGranted && state.prefs.filesInSearch,
+            onChange = { enabled ->
+                if (enabled && !filesGranted) {
+                    filesLauncher.launch(mediaPermissions)
+                } else {
+                    state.prefs.setFilesInSearch(enabled)
+                }
+            },
+        )
+
         Spacer(modifier = Modifier.height(16.dp))
         Text(
             text = stringResource(R.string.settings_optional_what),

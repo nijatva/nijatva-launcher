@@ -93,7 +93,10 @@ fun SearchScreen(
         localHits = if (query.trim().length >= 2) {
             withContext(kotlinx.coroutines.Dispatchers.IO) {
                 com.nijatva.launcher.data.LocalSearch.search(
-                    context, query, contactsOn = state.prefs.contactsInSearch,
+                    context,
+                    query,
+                    contactsOn = state.prefs.contactsInSearch,
+                    filesOn = state.prefs.filesInSearch,
                 )
             }
         } else {
