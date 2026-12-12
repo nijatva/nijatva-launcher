@@ -46,6 +46,11 @@ jobs:
           [ -x "$SDKMANAGER" ] || SDKMANAGER="$(command -v sdkmanager)"
           yes | "$SDKMANAGER" --install "platforms;android-35" "build-tools;35.0.0" > /dev/null
 
+      - name: Source checks
+        # Catches the mistakes that shipped more than once: a property and a function with
+        # the same JVM signature, a string used but never declared, braces out of balance.
+        run: python3 tools/check-sources.py
+
       - name: assembleDebug
         env:
           GITHUB_ACTOR: ${{ github.actor }}

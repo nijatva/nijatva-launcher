@@ -161,16 +161,6 @@ class LauncherPrefs(context: Context) {
         com.nijatva.launcher.helper.WallpaperBlur.clear()
     }
 
-    /** Rows in the drawer, independent of the home grid. */
-    var drawerRows by mutableIntStateOf(prefs.getInt(KEY_DRAWER_ROWS, 5).coerceIn(3, 8))
-        private set
-
-    fun changeDrawerRows(count: Int) {
-        val clamped = count.coerceIn(3, 8)
-        prefs.edit().putInt(KEY_DRAWER_ROWS, clamped).apply()
-        drawerRows = clamped
-    }
-
     /** Reopen the drawer where it was left. */
     var keepScrollState by mutableStateOf(prefs.getBoolean(KEY_KEEP_SCROLL, true))
         private set
@@ -1017,7 +1007,6 @@ class LauncherPrefs(context: Context) {
         private const val KEY_INFINITE = "infinite_scroll"
         private const val KEY_BLUR = "blur_enabled"
         private const val KEY_BLUR_RADIUS = "blur_radius"
-        private const val KEY_DRAWER_ROWS = "drawer_rows"
         private const val KEY_KEEP_SCROLL = "keep_scroll_state"
         private const val KEY_DRAWER_LIST_INDEX = "drawer_list_index"
         private const val KEY_DRAWER_GRID_INDEX = "drawer_grid_index"
