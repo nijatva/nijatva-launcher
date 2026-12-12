@@ -117,6 +117,19 @@ def main():
     if duplicated:
         problems += fail("Duplicate top-level declarations:", duplicated)
 
+    # ---------------------------------------------------------------- experimental APIs
+    # combinedClickable is experimental in this Compose version and fails the build without
+    # an opt-in somewhere in the file.
+    experimental = []
+    for path in KT:
+        text = path.read_text()
+        if "combinedClickable" in text and "ExperimentalFoundationApi" not in text:
+            experimental.append(
+                f"{path.relative_to(ROOT)}: uses combinedClickable without an opt-in"
+            )
+    if experimental:
+        problems += fail("Experimental API used without an opt-in:", experimental)
+
     # ---------------------------------------------------------------- setter clashes
     clashes = []
     for path in KT:

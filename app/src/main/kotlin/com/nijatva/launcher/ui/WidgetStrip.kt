@@ -64,6 +64,7 @@ import com.nijatva.launcher.R
  * The strip only draws; adding and removing live in Settings, so a long press on a
  * widget reaches the widget itself instead of a menu this launcher stole from it.
  */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun WidgetStrip(
     host: AppWidgetHost,
