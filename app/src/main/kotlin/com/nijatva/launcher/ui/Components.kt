@@ -72,8 +72,13 @@ fun AppIcon(
     // A mask over the art, not a redraw. 50% of half the size is a circle.
     val mask = if (radius >= 50) CircleShape else RoundedCornerShape(percent = radius)
     val px = with(LocalDensity.current) { size.roundToPx() }
+    // Warmed off-thread by IconBitmaps.preload(); the inline conversion is the fallback for
+    // a tile that appears before the preload reaches it.
     val bitmap = remember(entry.key, px) {
-        runCatching { entry.icon?.toBitmap(width = px, height = px)?.asImageBitmap() }.getOrNull()
+        com.nijatva.launcher.helper.IconBitmaps.peek(entry, px)
+            ?: runCatching {
+                entry.icon?.toBitmap(width = px, height = px)?.asImageBitmap()
+            }.getOrNull()
     }
     Box(modifier = modifier.size(size)) {
         if (bitmap != null) {

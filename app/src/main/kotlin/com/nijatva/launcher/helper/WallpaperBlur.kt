@@ -7,7 +7,6 @@ import android.graphics.Canvas
 import android.graphics.Rect
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import android.annotation.SuppressLint
 
 /**
  * The wallpaper, blurred.
@@ -31,14 +30,7 @@ object WallpaperBlur {
         cachedRadius = -1
     }
 
-    /**
-     * The blurred wallpaper, or null when the device has none we can read.
-     *
-     * WallpaperManager.getDrawable is documented as needing MANAGE_EXTERNAL_STORAGE, which a
-     * launcher must not ask for. The call is wrapped in runCatching and returns null when the
-     * platform refuses it, so the home screen simply falls back to a flat surface.
-     */
-    @SuppressLint("MissingPermission")
+    /** The blurred wallpaper, or null when the device has none we can read. */
     fun bitmap(context: Context, radius: Int): ImageBitmap? {
         if (cached != null && cachedRadius == radius) return cached
 

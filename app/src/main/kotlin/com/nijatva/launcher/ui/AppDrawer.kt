@@ -1,7 +1,6 @@
 package com.nijatva.launcher.ui
 
 import android.os.Process
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.outlined.Search
@@ -74,7 +73,7 @@ private const val FILTER_WORK = 2
  * letter strip on the right jumps through a long list.
  */
 @Composable
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 fun AppDrawer(
     state: LauncherState,
     onBack: () -> Unit,
@@ -119,6 +118,12 @@ fun AppDrawer(
                 )
             }
         }
+    }
+
+    // Convert the icons for what is on screen before the tiles ask for them.
+    val iconPx = with(androidx.compose.ui.platform.LocalDensity.current) { 48.dp.roundToPx() }
+    androidx.compose.runtime.LaunchedEffect(shown, iconPx) {
+        com.nijatva.launcher.helper.IconBitmaps.preload(shown, iconPx)
     }
 
     val letters = remember(shown) {
@@ -484,7 +489,7 @@ private fun tabName(filter: Int): String = when (filter) {
  * A tile for the "Frequently used" strip: icon over a one-line label, sized so six fit a
  * phone width without the strip looking like a second grid.
  */
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun CompactTile(
     entry: AppEntry,

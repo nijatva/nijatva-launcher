@@ -133,7 +133,9 @@ class LauncherPrefs(context: Context) {
     fun chooseIconPack(packageName: String) {
         prefs.edit().putString(KEY_ICON_PACK, packageName).apply()
         iconPack = packageName
+        // The parsed filters and the converted bitmaps both describe the old pack.
         IconPacks.clearCache()
+        com.nijatva.launcher.helper.IconBitmaps.clear()
     }
 
     /** App names under the icons. Off is the "clean" look. */

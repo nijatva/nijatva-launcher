@@ -53,13 +53,13 @@ def main() -> int:
             problems.append(f"{short} has no android:maxSdkVersion; "
                             f"it must be capped (READ<=32, WRITE<=28)")
 
-    # The rule comes from the class table, not from a second hardcoded list: a class may hold
-    # INTERNET only if its allow-list already names it. browser and media-online do; utility,
-    # media, phone, vault and file-manager do not, so they still fail here.
-    declares_internet = any(n == "android.permission.INTERNET" for n, _ in declared)
-    if declares_internet and "android.permission.INTERNET" not in allowed:
-        problems.append("INTERNET is declared but this class does not allow it. "
-                        "If the app genuinely needs the network, its class is wrong.")
+    # INTERNET used to be reserved for the browser class by name. The policy file is the
+    # source of truth now, so a class that lists INTERNET in its allow-list may hold it.
+    internet_allowed = "android.permission.INTERNET" in allowed
+    if not internet_allowed and any(n == "android.permission.INTERNET" for n, _ in declared):
+        problems.append("INTERNET is declared but is not in this class's allow-list. "
+                        "If this app genuinely needs the network, add it to the class in "
+                        "policy/app-class-permissions.json.")
 
     if problems:
         for p in problems:
