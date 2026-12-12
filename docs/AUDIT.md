@@ -53,14 +53,19 @@ Counts: **9 implemented, 10 partial, 1 absent (universal search across contacts/
 |---|---|---|---|
 | 1 | `HubSearch.kt` is never called | `data/HubSearch.kt` | written, never wired into `SearchScreen` |
 | 2 | `QuickShade.kt` is never called | `ui/QuickShade.kt` | same |
-| 3 | Dock icon count is not adjustable | `HomeScreen.kt` | no preference exists; the spec asks for 3–10 |
+| 3 | Dock count had no settings row | `SettingsPages.kt` | the preference existed, but nothing let the user change it, and the real dock ignored it while the preview honoured it — fixed this round |
 | 4 | Widgets cannot be resized or moved | `WidgetStrip.kt` | strip is a column, not a free canvas |
-| 5 | Grid changes do not migrate items | `HomeLayout.kt` | cells are positional; shrinking the grid drops the overflow silently |
-| 6 | No collision detection | `HomeLayout.kt` | an item is placed by index only |
+| 5 | ~~Grid changes drop items~~ — **checked, not true** | `HomeScreen.kt` | the page grid is a `LazyVerticalGrid`, so extra items scroll; the only `.take()` is the folder preview, which is intended |
+| 6 | "Rows" sets cell height, not a row limit | `HomeScreen.kt` | `cellHeight = maxHeight / rows`; a page with more items than rows x columns scrolls instead of paging |
 | 7 | Universal search has no sources | `SearchScreen.kt` | only apps, shortcuts, calculator, history |
 
-Bug 5 is the serious one: it can lose a user's layout, which the specification forbids
-("never silently delete content").
+Bug 5 was wrong and is corrected above. It was written from reading `HomeLayout` alone, where
+pages are flat lists with no positions; the rendering side turns out to scroll, so nothing is
+lost. Recording the correction rather than quietly deleting it: an audit that invents a bug is
+worse than no audit.
+
+Bug 6 is real but cosmetic — the setting is called "rows" and does not limit rows. Renaming it
+or making it page is a decision for the next round, not a data-loss fix.
 
 ## What the guard already prevents
 
@@ -79,7 +84,8 @@ Bug 5 is the serious one: it can lose a user's layout, which the specification f
 
 1. **Bug 5 and 6** — grid migration and collision. Data loss beats every visual issue.
 2. **Bug 1 and 2** — wire `HubSearch` into search, `QuickShade` into the home screen, or delete them.
-3. **Bug 3** — dock count, a small real feature.
+3. ~~**Bug 3**~~ — fixed: the dock count is a settings row, the real dock respects it, and
+   the range is the specification's 3–10 instead of 3–5.
 4. **Bug 7** — universal search sources, the differentiator.
 5. **Bug 4** — widget resize, the largest remaining piece.
 

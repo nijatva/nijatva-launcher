@@ -1226,7 +1226,7 @@ fun Dock(
     onOpen: (AppEntry) -> Unit,
     onLongClick: (AppEntry) -> Unit,
 ) {
-    val docked = state.dockApps()
+    val docked = state.dockApps().take(state.prefs.dockCount)
     val showBackground = state.prefs.dockBackground
     val pad = 10.dp * (state.prefs.dockPadding / 100f)
     Column(modifier = Modifier.fillMaxWidth()) {

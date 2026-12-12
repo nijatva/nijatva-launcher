@@ -35,7 +35,7 @@ fun HomePreview(
     val rows = 3
     val tile = (26 * prefs.iconSize / 100f).coerceIn(14f, 40f)
     val showLabels = prefs.showLabels
-    val dockCount = prefs.dockCount.coerceIn(3, 6)
+    val dockCount = prefs.dockCount.coerceIn(3, 6)  // the preview stays small on purpose
     val iconRadius = prefs.iconRadius
 
     Column(

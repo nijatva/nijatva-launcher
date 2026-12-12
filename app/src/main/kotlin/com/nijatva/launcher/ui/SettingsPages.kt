@@ -433,6 +433,15 @@ fun HomeScreenSettingsPage(
 fun DockSettingsPage(state: LauncherState, onBack: () -> Unit) {
     SettingsPage(title = stringResource(R.string.settings_page_dock), onBack = onBack) {
         SettingCard {
+            Stepper(
+                title = "Dock icons",
+                value = state.prefs.dockCount,
+                min = com.nijatva.launcher.data.LauncherPrefs.MIN_DOCK,
+                max = com.nijatva.launcher.data.LauncherPrefs.DOCK_MAX,
+                suffix = "",
+                onChange = { state.prefs.setDockSize(it) },
+            )
+            CardDivider()
             ToggleRow(
                 title = "Show labels",
                 caption = "Names under the dock icons",

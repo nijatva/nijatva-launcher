@@ -543,7 +543,7 @@ class LauncherPrefs(context: Context) {
         if (key in dock) {
             dock = dock - key
         } else {
-            if (dock.size >= DOCK_MAX) return false
+            if (dock.size >= dockCount) return false
             dock = dock + key
         }
         prefs.edit().putString(KEY_DOCK, dock.joinToString(SEPARATOR)).apply()
@@ -1149,7 +1149,7 @@ class LauncherPrefs(context: Context) {
         val TRANSITIONS = listOf("Slide", "Fade", "Card", "Cube", "Flip", "Tilt")
 
         /** Five icons across a phone is the most that stays a dock and not a second grid. */
-        const val DOCK_MAX = 5
+        const val DOCK_MAX = 10
         const val MIN_DOCK = 3
 
         const val MIN_ICON_SIZE = 70
