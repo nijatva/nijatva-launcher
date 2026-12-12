@@ -108,7 +108,6 @@ fun SettingsScreen(
             onOpenGlance = { page = PAGE_GLANCE },
             onOpenSearchBar = { page = PAGE_SEARCHBAR },
             onOpenAbout = { page = PAGE_ABOUT },
-            onOpenSearchProvider = { page = PAGE_SEARCH_PROVIDER },
         )
         else -> SettingsHub(
             state = state,
