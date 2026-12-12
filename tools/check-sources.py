@@ -40,6 +40,44 @@ def main():
     if unbalanced:
         problems += fail("Braces do not balance:", unbalanced)
 
+    # ---------------------------------------------------------------- stray top-level code
+    # A function that closes too early leaves its remaining statements at file level. Kotlin
+    # then reports "unresolved reference" for every local they used, which is how the drawer
+    # broke: the CompositionLocalProvider closed one level too high.
+    stray = []
+    for path in KT:
+        depth = 0
+        in_signature = False
+        previous = ""
+        for number, line in enumerate(path.read_text().splitlines(), start=1):
+            stripped = line.strip()
+            if depth == 0 and stripped:
+                # A declaration's parameters run over several lines; those continue it.
+                continuation = (
+                    in_signature
+                    or stripped.startswith(")")
+                    or previous.endswith(("=", "->", "+", "&&", "||"))
+                )
+                allowed = continuation or stripped.startswith((
+                    "fun ", "private ", "internal ", "public ", "protected ",
+                    "object ", "class ", "interface ", "enum ", "val ", "const ",
+                    "typealias ", "@", "//", "/*", "*", "}", "package ", "import ",
+                    "sealed ", "abstract ", "data ", "open ",
+                ))
+                if not allowed:
+                    stray.append(f"{path.relative_to(ROOT)}:{number}: {stripped[:60]}")
+                if stripped.endswith("(") or (stripped.endswith(",") and "(" in previous):
+                    in_signature = True
+                if stripped.startswith(")") or stripped.endswith("{"):
+                    in_signature = False
+            depth += line.count("{") - line.count("}")
+            if depth < 0:
+                stray.append(f"{path.relative_to(ROOT)}:{number}: closes more than it opens")
+                depth = 0
+            previous = stripped
+    if stray:
+        problems += fail("Statements outside any declaration:", stray)
+
     # ---------------------------------------------------------------- setter clashes
     clashes = []
     for path in KT:
