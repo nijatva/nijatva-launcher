@@ -78,6 +78,26 @@ def main():
     if stray:
         problems += fail("Statements outside any declaration:", stray)
 
+    # ---------------------------------------------------------------- duplicate declarations
+    # A scripted edit that appends instead of replacing leaves the file with two copies of
+    # itself. Kotlin then reports "conflicting overloads" for every function in it.
+    duplicated = []
+    for path in KT:
+        seen = {}
+        for number, line in enumerate(path.read_text().splitlines(), start=1):
+            match = re.match(r'(?:private |internal |public )?fun (\w+)\(', line.strip())
+            if match:
+                name = match.group(1)
+                if name in seen:
+                    duplicated.append(
+                        f"{path.relative_to(ROOT)}:{number}: fun {name} is defined again "
+                        f"(first at line {seen[name]})"
+                    )
+                else:
+                    seen[name] = number
+    if duplicated:
+        problems += fail("Duplicate top-level declarations:", duplicated)
+
     # ---------------------------------------------------------------- setter clashes
     clashes = []
     for path in KT:

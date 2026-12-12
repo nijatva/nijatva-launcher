@@ -506,7 +506,7 @@ fun HomeScreen(
                 showHomeMenu = false
                 runCatching {
                     context.startActivity(
-                        android.content.Intent(android.app.WallpaperManager.ACTION_SET_WALLPAPER)
+                        android.content.Intent(android.content.Intent.ACTION_SET_WALLPAPER)
                             .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
                     )
                 }
