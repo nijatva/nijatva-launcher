@@ -44,12 +44,14 @@ object SearchProviders {
             id = "google",
             label = "Google",
             kind = SearchProvider.Kind.WEB,
+            packageName = "com.google.android.googlequicksearchbox",
             url = "https://www.google.com/search?q=%s",
         ),
         SearchProvider(
             id = "youtube",
             label = "YouTube",
             kind = SearchProvider.Kind.WEB,
+            packageName = "com.google.android.youtube",
             url = "https://www.youtube.com/results?search_query=%s",
         ),
         SearchProvider(
@@ -110,6 +112,36 @@ object SearchProviders {
         SearchProvider.Kind.LOCAL -> true
         SearchProvider.Kind.APP -> resolvedPackage(context, provider) != null
         SearchProvider.Kind.WEB -> true
+    }
+
+    /**
+     * The intent that just opens this provider, with nothing typed.
+     *
+     * A tap on the search bar should land in the chosen app, the way it does on the reference
+     * launcher. A web provider opens its app when the phone has one, and its site otherwise.
+     * Null means "nothing to open" — the caller falls back to the launcher's own search.
+     */
+    fun openIntent(context: Context, provider: SearchProvider): Intent? {
+        if (provider.kind == SearchProvider.Kind.LOCAL) return null
+
+        // The app, whether the provider is an app or a site that ships one.
+        val pkg = resolvedPackage(context, provider)
+        if (pkg != null) {
+            val launch = context.packageManager.getLaunchIntentForPackage(pkg)
+            if (launch != null) {
+                return launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            if (SuiteApps.matches(pkg, SuiteApps.UNISEARCH)) {
+                return Intent(Intent.ACTION_ASSIST)
+                    .setPackage(pkg)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+        }
+
+        // A website with no app: its home page, not a search for nothing.
+        val site = provider.url?.substringBefore("?") ?: return null
+        return Intent(Intent.ACTION_VIEW, Uri.parse(site))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 
     /**

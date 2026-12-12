@@ -268,7 +268,19 @@ fun HomeScreen(
         }
         val searchBar: @Composable () -> Unit = {
             SearchBarButton(
-                onClick = onOpenSearch,
+                onClick = {
+                    // A tap opens the chosen provider, the way the reference does. The
+                    // launcher's own search is what runs when the provider is "App search"
+                    // or when nothing on the phone can answer it.
+                    val provider = com.nijatva.launcher.data.SearchProviders.byId(
+                        state.prefs.searchProvider,
+                    )
+                    val opened = com.nijatva.launcher.data.SearchProviders
+                        .openIntent(context, provider)
+                        ?.let { intent -> runCatching { context.startActivity(intent) }.isSuccess }
+                        ?: false
+                    if (!opened) onOpenSearch()
+                },
                 radius = state.prefs.searchBarRadius,
                 opacity = if (state.prefs.frosted) {
                     minOf(state.prefs.searchBarOpacity, 60)

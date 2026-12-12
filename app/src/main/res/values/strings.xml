@@ -297,8 +297,8 @@
     <string name="settings_suggestions_note">A row of the apps you open most, counted on this device</string>
     <string name="settings_autofill">Icon Autofill</string>
     <string name="settings_autofill_note">Fills the first page with apps that are not on the grid yet</string>
-    <string name="mode_standard">Standard</string>
-    <string name="mode_with_drawer">With drawer</string>
+    <string name="mode_standard">Home screen + drawer</string>
+    <string name="mode_with_drawer">Home screen only</string>
     <string name="gesture_do_nothing">Do nothing</string>
     <string name="gesture_open_search">Open search</string>
     <string name="gesture_open_drawer">Open app drawer</string>
