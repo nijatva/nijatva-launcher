@@ -104,8 +104,8 @@ helper/WidgetLabels.kt          new
 | Work tab showing personal apps (224571) | **needs a device check** | The filtering is by `UserHandle` already (`AppEntry.isWork`), and the screenshot shows work badges on every row — the rows look correct. The Nijatva row was the odd one out and is fixed. If personal apps still appear, it is a different cause and needs a log. |
 | Gesture picker (224589) | **already exists** | `Gestures.kt` has seven actions and a per-gesture picker. The screenshot was not supplied. |
 | Onboarding grid choice | open | `OnboardingScreen` has no grid step. |
-| Dock duplicate controls (224583) | open | needs the screenshot to identify which two controls collide. |
-| Home screen layout modes out of sync (224580) | open | `separateDrawer` is one flag; the cards read it, but nothing forces the switch to match. |
+| Dock duplicate controls (224583) | **fixed** | three controls wrote `dockCount`: a stepper at the top of the page, another in the middle, and a slider by the preview. Two removed; the slider next to the live preview is the one that stays. |
+| Home screen layout modes out of sync (224580) | **fixed** | there was one flag but two controls for it on the same screen — a switch and the mode cards. Both read `separateDrawer`, so they could not disagree in value, but showing the same setting twice is what made them look out of step. The switch is gone; the cards stay. |
 | Folder preview colours (224584) | open | |
 
 ## D. Testing

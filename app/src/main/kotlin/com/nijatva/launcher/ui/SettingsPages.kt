@@ -360,12 +360,8 @@ fun HomeScreenSettingsPage(
             checked = state.prefs.lockLayout,
             onChange = { state.prefs.setLayoutLocked(it) },
         )
-        ToggleRow(
-            title = stringResource(R.string.settings_separate_drawer),
-            caption = stringResource(R.string.settings_separate_drawer_note),
-            checked = state.prefs.separateDrawer,
-            onChange = { state.prefs.setSeparateDrawerMode(it) },
-        )
+        // One control for one flag: the cards name both modes, so a switch saying the same
+        // thing beside them only invites the two to look out of step.
         DrawerModeCards(
             withDrawer = state.prefs.separateDrawer,
             onSelect = { state.prefs.setSeparateDrawerMode(it) },
@@ -445,15 +441,6 @@ fun HomeScreenSettingsPage(
 fun DockSettingsPage(state: LauncherState, onBack: () -> Unit) {
     SettingsPage(title = stringResource(R.string.settings_page_dock), onBack = onBack) {
         SettingCard {
-            Stepper(
-                title = "Dock icons",
-                value = state.prefs.dockCount,
-                min = com.nijatva.launcher.data.LauncherPrefs.MIN_DOCK,
-                max = com.nijatva.launcher.data.LauncherPrefs.DOCK_MAX,
-                suffix = "",
-                onChange = { state.prefs.setDockSize(it) },
-            )
-            CardDivider()
             ToggleRow(
                 title = "Show labels",
                 caption = "Names under the dock icons",
@@ -468,14 +455,6 @@ fun DockSettingsPage(state: LauncherState, onBack: () -> Unit) {
             caption = stringResource(R.string.settings_show_dock_note),
             checked = state.prefs.showDock,
             onChange = { state.prefs.setDockVisible(it) },
-        )
-        Stepper(
-            title = stringResource(R.string.settings_dock_count),
-            value = state.prefs.dockCount,
-            min = LauncherPrefs.MIN_DOCK,
-            max = LauncherPrefs.DOCK_MAX,
-            suffix = "",
-            onChange = { state.prefs.setDockSize(it) },
         )
         Stepper(
             title = stringResource(R.string.settings_dock_padding),
