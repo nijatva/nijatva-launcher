@@ -124,7 +124,11 @@ fun HomeScreen(
     ) {
     val separate = state.prefs.separateDrawer
     val pageCount = if (separate) state.prefs.layout.pages.size else 1
-    val realPages = if (state.prefs.separateDrawer) state.prefs.layout.pages.size.coerceAtLeast(1) else 1
+    val realPages = when {
+        state.prefs.minimalMode -> 1
+        state.prefs.separateDrawer -> state.prefs.layout.pages.size.coerceAtLeast(1)
+        else -> 1
+    }
     val infinite = state.prefs.infiniteScroll && realPages > 1
     val pagerState = rememberPagerState(
         initialPage = if (infinite) Int.MAX_VALUE / 2 else 0,
@@ -465,10 +469,10 @@ fun HomeScreen(
                 },
             )
         } else {
-            if (separate) {
+            if (separate && !state.prefs.minimalMode) {
                 AllAppsBar(count = state.visibleApps().size, onClick = onOpenDrawer)
             }
-            if (state.prefs.showDock) {
+            if (state.prefs.showDock && !state.prefs.minimalMode) {
                 Dock(
                     state = state,
                     onOpen = { openApp(context, state, it) },

@@ -229,6 +229,12 @@ fun HomeScreenSettingsPage(
             suffix = "",
             onChange = { state.prefs.setColumnCount(it) },
         )
+        ToggleRow(
+            title = "Minimal home",
+            caption = "One page, no dock, no app bar — only what you place here",
+            checked = state.prefs.minimalMode,
+            onChange = { state.prefs.toggleMinimalMode(it) },
+        )
         Stepper(
             title = stringResource(R.string.settings_rows_label),
             value = state.prefs.rows,

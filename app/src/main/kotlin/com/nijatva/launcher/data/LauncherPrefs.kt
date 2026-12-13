@@ -97,6 +97,7 @@ class LauncherPrefs(context: Context) {
             iconPackPref, blurRadiusPref, folderRadiusPref, folderColourPref,
             twoFingerUpPref, twoFingerDownPref, gridPaddingPref, frequentlyUsedPref,
             smartFoldersPref, searchProviderPref, contactsInSearchPref, filesInSearchPref,
+            minimalModePref,
         )
 
     /** Everything the user changed, as one JSON object, for a backup file. */
@@ -156,6 +157,19 @@ class LauncherPrefs(context: Context) {
     /** App names under the icons. Off is the "clean" look. */
     var showLabels by mutableStateOf(prefs.getBoolean(KEY_SHOW_LABELS, true))
         private set
+
+    /**
+     * One page, no dock, no app bar: a home screen that only holds what you put on it.
+     *
+     * The idea is Olauncher's — a launcher that gets out of the way. The implementation is
+     * ours: it does not switch to a separate screen, it simply stops drawing the parts that
+     * distract, so every other setting keeps working underneath.
+     */
+    private val minimalModePref = BoolPref(KEY_MINIMAL, false, prefs)
+
+    val minimalMode: Boolean get() = minimalModePref.get()
+
+    fun toggleMinimalMode(on: Boolean) = minimalModePref.set(on)
 
     /** Contacts in search. Off unless the user turned it on and granted the permission. */
     private val contactsInSearchPref = BoolPref(KEY_CONTACTS_SEARCH, false, prefs)
@@ -1067,6 +1081,7 @@ class LauncherPrefs(context: Context) {
         private const val KEY_BLUR = "blur_enabled"
         private const val KEY_DOCK_LABELS = "dock_labels"
         private const val KEY_CONTACTS_SEARCH = "contacts_in_search"
+        private const val KEY_MINIMAL = "minimal_mode"
         private const val KEY_FILES_SEARCH = "files_in_search"
         private const val KEY_FOLDER_COLS = "folder_columns"
         private const val KEY_BLUR_RADIUS = "blur_radius"

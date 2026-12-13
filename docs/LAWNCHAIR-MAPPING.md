@@ -131,3 +131,26 @@ comparison.
 Nothing in this mapping was inferred from a screenshot. Each Nijatva line count and each
 claim about behaviour was read from the file named beside it. Where a feature is a
 preference that nothing reads, it is not counted as implemented.
+
+## Other launchers, and what was taken from each
+
+No fork. Nijatva stays its own program; what is borrowed is the **idea** behind a feature,
+implemented in this codebase. That also keeps the licence question simple: GPL-licensed
+launchers (KISS, Kvaesitso, Olauncher, Neo, Fossify) are read for behaviour, not copied.
+
+| Launcher | Licence | What it taught | In Nijatva |
+|---|---|---|---|
+| Lawnchair | Apache-2.0 base + GPL parts | the cell model, the `Pref` object, provider pickers | `CellGrid.kt`, `Pref.kt`, `SearchProviders.kt` |
+| AOSP Launcher3 | Apache-2.0 | `GridOccupancy`, the occupancy algorithm | `CellGrid.kt` (ported, tested) |
+| KISS | GPL-3.0 | search over settings and contacts, history | `LocalSearch.kt` |
+| Kvaesitso | GPL-3.0 | search-first Compose layout | the search screen's result sections |
+| Olauncher | GPL-3.0 | the minimal home screen | **Minimal home** (this round) |
+| Neo Launcher | GPL-3.0 | drawer categories, icon shapes | `categoryOf`, `IconShapes.kt` |
+| Fossify | GPL-3.0 | privacy-first defaults | every permission is opt-in |
+
+### Minimal home
+
+Olauncher's idea, our implementation. It is not a separate screen: the preference simply
+stops the home screen drawing the app bar, the dock and extra pages, so one page of what
+you placed is all that shows. Everything underneath — gestures, widgets, search — keeps
+working, and turning it off restores the full launcher with nothing lost.
