@@ -385,9 +385,8 @@ fun HomeScreen(
                     selected = if (key in selected) selected - key else selected + key
                 },
                 onMoveSlot = { from, to ->
-                    // The rule both Launcher3 and Fossify follow: a drop onto an occupied
-                    // cell moves nothing. An exchange only happens when the user aimed at a
-                    // slot that is genuinely empty.
+                    // The rule Launcher3 and Fossify follow: a drop onto an occupied cell
+                    // moves nothing. An exchange only happens on an empty slot.
                     val layout = state.prefs.layout
                     state.prefs.updateLayout(
                         layout.withItemDroppedOnCell(

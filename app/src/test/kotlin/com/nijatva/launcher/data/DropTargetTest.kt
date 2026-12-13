@@ -8,7 +8,6 @@ class DropTargetTest {
 
     @Test
     fun aPointFallsInTheCellItIsOver() {
-        // 100 x 120 cells: (250, 250) is column 2, row 2.
         assertEquals(2 to 2, DropTarget.cellAt(250f, 250f, 100f, 120f, 4, 5))
     }
 
@@ -26,7 +25,6 @@ class DropTargetTest {
 
     @Test
     fun anOccupiedCellIsRefused() {
-        // "a" sits at 0,0; dropping onto 0,0 must be refused, not swapped.
         val page = DropTarget.pageAsPlaced(listOf("a", "b"), columns = 4)
         assertNull(DropTarget.resolve(page, 0 to 0, 4, 4))
     }
@@ -34,7 +32,6 @@ class DropTargetTest {
     @Test
     fun spillingFindsTheNearestFreeCell() {
         val page = DropTarget.pageAsPlaced(listOf("a", "b", "c", "d"), columns = 4)
-        // Row 0 is full; the nearest free cell to 1,0 is 1,1.
         assertEquals(1 to 1, DropTarget.resolve(page, 1 to 0, 4, 4, spill = true))
     }
 

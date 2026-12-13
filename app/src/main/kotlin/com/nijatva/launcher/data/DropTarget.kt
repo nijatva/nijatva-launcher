@@ -1,11 +1,13 @@
 package com.nijatva.launcher.data
 
+import kotlin.math.abs
+
 /**
  * Where a dragged icon lands.
  *
  * Taken from how Launcher3 and Fossify answer the question. A finger is a pixel position; a
- * grid is cells. The two have to be connected by arithmetic that can be tested without a
- * screen, which is why this is here and not inside the composable.
+ * grid is cells. The two are connected by arithmetic that can be tested without a screen,
+ * which is why this lives here and not inside the composable.
  *
  * The rule both references follow: a drop on an occupied cell is **refused**. Nothing moves,
  * nothing is pushed aside, nothing is lost. A launcher that quietly rearranges a home screen
@@ -50,7 +52,7 @@ object DropTarget {
         for (y in 0..(grid.rows - spanY)) {
             for (x in 0..(grid.columns - spanX)) {
                 if (!grid.isRegionVacant(x, y, spanX, spanY)) continue
-                val distance = kotlin.math.abs(x - wanted.first) + kotlin.math.abs(y - wanted.second)
+                val distance = abs(x - wanted.first) + abs(y - wanted.second)
                 if (distance < bestDistance) {
                     bestDistance = distance
                     best = x to y
@@ -62,7 +64,5 @@ object DropTarget {
 
     /** The page's items as cells, in the order they are drawn. */
     fun pageAsPlaced(keys: List<String>, columns: Int): List<Placed> =
-        keys.mapIndexed { index, key ->
-            Placed(key, index % columns, index / columns)
-        }
+        keys.mapIndexed { index, key -> Placed(key, index % columns, index / columns) }
 }
