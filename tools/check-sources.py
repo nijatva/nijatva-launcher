@@ -158,19 +158,42 @@ def main():
 
     # ---------------------------------------------------------------- translation parity
     # A string added to values but not to values-hi shows English inside a Hindi screen.
+    # Both sides are directories: a language may split its strings over several files, and
+    # a check that reads only one of them reports gaps that do not exist.
     base_dir = ROOT / "app/src/main/res/values"
-    hi_file = ROOT / "app/src/main/res/values-hi/strings.xml"
-    if base_dir.exists() and hi_file.exists():
-        declared_base = set()
-        for res_file in base_dir.glob("*.xml"):
-            declared_base |= set(re.findall(r'<string name="([^"]+)"', res_file.read_text()))
-        declared_hi = set(re.findall(r'<string name="([^"]+)"', hi_file.read_text()))
+    hi_dir = ROOT / "app/src/main/res/values-hi"
+    if base_dir.exists() and hi_dir.exists():
+        def names_in(directory):
+            found = set()
+            for res_file in directory.glob("*.xml"):
+                found |= set(re.findall(r'<string name="([^"]+)"', res_file.read_text()))
+            return found
+
+        declared_base = names_in(base_dir)
+        declared_hi = names_in(hi_dir)
+
         absent = sorted(declared_base - declared_hi)
         if absent:
             problems += fail(
                 "Strings with no Hindi translation:",
-                [f"{name} is missing from values-hi/strings.xml" for name in absent],
+                [f"{name} is missing from values-hi/" for name in absent],
             )
+
+        # The same name in two files of one language is a build failure, not a warning.
+        doubled = []
+        for language_dir in (base_dir, hi_dir):
+            seen = {}
+            for res_file in sorted(language_dir.glob("*.xml")):
+                for name in re.findall(r'<string name="([^"]+)"', res_file.read_text()):
+                    if name in seen:
+                        doubled.append(
+                            f"{language_dir.name}/{res_file.name}: {name} is also in "
+                            f"{seen[name]}"
+                        )
+                    else:
+                        seen[name] = res_file.name
+        if doubled:
+            problems += fail("The same string is declared twice:", doubled)
 
     # ---------------------------------------------------------------- dead preferences
     prefs_file = ROOT / "app/src/main/kotlin/com/nijatva/launcher/data/LauncherPrefs.kt"
