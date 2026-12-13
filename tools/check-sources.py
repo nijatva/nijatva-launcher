@@ -130,6 +130,51 @@ def main():
     if experimental:
         problems += fail("Experimental API used without an opt-in:", experimental)
 
+    # ---------------------------------------------------------------- cross-package use
+    # A symbol declared in one package and used in another needs an import. Without it the
+    # compiler reports the use as "unresolved reference" and, worse, every expression built
+    # on it as "cannot infer type" — which reads like a dozen errors in a file that has one.
+    declared = {}
+    for path in KT:
+        package = ""
+        for line in path.read_text().splitlines():
+            if line.startswith("package "):
+                package = line.removeprefix("package ").strip()
+                break
+        for name in re.findall(r'^(?:private |internal |public )?(?:object|class|enum class|sealed class) (\w+)',
+                               path.read_text(), re.M):
+            declared.setdefault(name, package)
+
+    unimported = []
+    for path in KT:
+        text = path.read_text()
+        package = ""
+        for line in text.splitlines():
+            if line.startswith("package "):
+                package = line.removeprefix("package ").strip()
+                break
+        imports = {l.removeprefix("import ").strip() for l in text.splitlines() if l.startswith("import ")}
+        # Comments are not uses: a name mentioned in a doc line needs no import.
+        body = "\n".join(
+            line for line in text.splitlines()
+            if not line.startswith("import ")
+            and not line.strip().startswith(("//", "/*", "*", "/**"))
+        )
+        for name, home in declared.items():
+            if home == package:
+                continue
+            if not re.search(rf'\b{re.escape(name)}\b', body):
+                continue
+            # A fully-qualified use, or an import of that exact type, is fine.
+            if f"{home}.{name}" in imports or f"{home}.{name}" in body:
+                continue
+            # A wildcard import of the package covers it too.
+            if home in imports or f"{home}.*" in imports:
+                continue
+            unimported.append(f"{path.relative_to(ROOT)}: uses {name} from {home} without importing it")
+    if unimported:
+        problems += fail("Symbols used across packages without an import:", unimported)
+
     # ---------------------------------------------------------------- setter clashes
     clashes = []
     for path in KT:

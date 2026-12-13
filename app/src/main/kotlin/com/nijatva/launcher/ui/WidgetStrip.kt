@@ -57,6 +57,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.nijatva.launcher.R
+import com.nijatva.launcher.helper.WidgetLabels
 
 /**
  * Real widgets, hosted through AppWidgetHost — not a drawing that looks like one.

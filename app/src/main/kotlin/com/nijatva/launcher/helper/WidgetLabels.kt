@@ -23,13 +23,13 @@ object WidgetLabels {
         val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as? LauncherApps
         if (launcherApps != null) {
             for (profile in runCatching { launcherApps.profiles }.getOrNull().orEmpty()) {
-                val activity = runCatching {
+                val activity: android.content.pm.LauncherActivityInfo? = runCatching {
                     launcherApps.getApplicationInfo(packageName, 0, profile)
                 }.getOrNull()
-                val label = activity?.let {
-                    runCatching { it.label?.toString() }.getOrNull()
+                if (activity != null) {
+                    val label = runCatching { activity.label?.toString() }.getOrNull()
+                    if (!label.isNullOrBlank()) return label
                 }
-                if (!label.isNullOrBlank()) return label
             }
         }
 
