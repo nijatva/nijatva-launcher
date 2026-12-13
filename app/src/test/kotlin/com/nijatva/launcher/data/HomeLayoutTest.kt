@@ -246,4 +246,19 @@ class HomeLayoutTest {
         assertEquals(setOf("a", "b", "c"), swapped.allKeys().toSet())
         assertEquals(3, swapped.page(0).size)
     }
+
+    @Test
+    fun droppingOnAnOccupiedCellMovesNothing() {
+        val layout = HomeLayout(listOf(listOf(HomeItem.App("a"), HomeItem.App("b"))))
+        val after = layout.withItemDroppedOnCell(0, 0, 0, 1, columns = 4, rows = 4)
+        assertEquals(layout, after)
+    }
+
+    @Test
+    fun droppingOnAFreeCellMovesTheItem() {
+        val layout = HomeLayout(listOf(listOf(HomeItem.App("a"), HomeItem.App("b"))))
+        val after = layout.withItemDroppedOnCell(0, 0, 0, 5, columns = 4, rows = 4)
+        assertEquals(2, after.page(0).size)
+        assertEquals(setOf("a", "b"), after.allKeys().toSet())
+    }
 }

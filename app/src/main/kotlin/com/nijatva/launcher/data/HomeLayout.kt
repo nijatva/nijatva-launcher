@@ -95,6 +95,38 @@ data class HomeLayout(
         return copy(pages = pages)
     }
 
+    /**
+     * Moves an item to a cell, or does nothing when that cell is taken.
+     *
+     * The rule the references follow. [withItemsSwapped] stays available for the case where
+     * exchanging two icons is what the user asked for.
+     */
+    fun withItemDroppedOnCell(
+        fromPage: Int,
+        fromIndex: Int,
+        toPage: Int,
+        toIndex: Int,
+        columns: Int,
+        rows: Int,
+    ): HomeLayout {
+        val source = pages.getOrNull(fromPage)?.getOrNull(fromIndex) ?: return this
+        if (fromPage == toPage && fromIndex == toIndex) return this
+
+        val placed = DropTarget.pageAsPlaced(
+            pages.getOrNull(toPage).orEmpty().mapIndexed { index, item ->
+                when (item) {
+                    is HomeItem.App -> item.key
+                    is HomeItem.FolderRef -> item.id
+                } + "@$index"
+            },
+            columns,
+        )
+        val wanted = toIndex % columns to (toIndex / columns).coerceIn(0, rows - 1)
+        val free = DropTarget.resolve(placed, wanted, columns, rows) ?: return this
+        val targetIndex = free.second * columns + free.first
+        return withItemMoved(fromPage, fromIndex, toPage, targetIndex.coerceAtMost(pages.getOrNull(toPage)?.size ?: 0))
+    }
+
     fun withItemMoved(fromPage: Int, fromIndex: Int, toPage: Int, toIndex: Int): HomeLayout {
         val source = page(fromPage).getOrNull(fromIndex) ?: return this
         val pages = pages.toMutableList()
