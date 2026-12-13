@@ -23,7 +23,7 @@ coordinates, so features that need them are marked **missing**, not "partially i
 |---|---|---|---|
 | `src/com/android/launcher3/Workspace.java` | 4,180 | `ui/HomeScreen.kt` (1,328) | **partial** — pages, add, move between pages; no drag-to-reorder by coordinate |
 | `src/com/android/launcher3/CellLayout.java` | 2,034 | — | **missing** — no cell grid with coordinates |
-| `src/com/android/launcher3/util/GridOccupancy.java` | 113 | — | **missing** — no collision map |
+| `src/com/android/launcher3/util/GridOccupancy.java` | 113 (105 clean) | `data/CellGrid.kt` (137) | **ported** — `isRegionVacant`, `findVacantCell`, `mark`, `place`, plus `CellLayout.paginate` that spills to a new page instead of dropping. 11 unit tests, all passing. The UI does not use it yet |
 | `src/com/android/launcher3/dragndrop/DragController.java` | 635 | `HomeScreen.kt` (`detectDragGesturesAfterLongPress`) | **partial** — long-press drag moves an item to a slot index; no preview, no invalid-target feedback |
 | `src/com/android/launcher3/model/data/WorkspaceItemInfo.java` | — | `data/HomeLayout.kt` (259) | **partial** — items are `App(key)` / `FolderRef(id)`, no position or span |
 | `src/com/android/launcher3/InvariantDeviceProfile.java` | — | `data/LauncherPrefs.kt` (columns/rows/padding) | **partial** — counts are preferences; no responsive recalculation per screen size |

@@ -67,6 +67,21 @@ worse than no audit.
 Bug 6 is real but cosmetic — the setting is called "rows" and does not limit rows. Renaming it
 or making it page is a decision for the next round, not a data-loss fix.
 
+## Tests
+
+`data/CellGrid.kt` carries 11 unit tests and they run on a plain JVM with JUnit, no device:
+
+```
+OK (11 tests)
+```
+
+They cover the cases that matter for placement: an empty grid, the scan wrapping rows, a
+span that overflows the page, a span over a corner, and the promise that twenty apps on a
+4x4 page become two pages rather than sixteen apps and four lost ones.
+
+This is the first part of the project with tests that were **executed**, not merely
+compiled.
+
 ## What the guard already prevents
 
 `tools/check-sources.py` runs before `assembleDebug` and has stopped four builds:
