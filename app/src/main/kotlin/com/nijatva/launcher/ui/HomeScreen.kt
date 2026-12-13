@@ -386,7 +386,7 @@ fun HomeScreen(
                 },
                 onMoveSlot = { from, to ->
                     val layout = state.prefs.layout
-                    state.prefs.updateLayout(layout.withItemMoved(page, from, page, to))
+                    state.prefs.updateLayout(layout.withItemsSwapped(page, from, page, to))
                 },
             )
         }

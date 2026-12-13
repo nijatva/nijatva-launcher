@@ -218,4 +218,32 @@ class HomeLayoutTest {
         assertEquals(listOf("a"), layout.folders.getValue("f1").items)
         assertEquals(1, layout.allKeys().count { it == "b" })
     }
+
+    @Test
+    fun swappingExchangesTheTwoItems() {
+        val layout = HomeLayout(listOf(listOf(HomeItem.App("a"), HomeItem.App("b"))))
+        val swapped = layout.withItemsSwapped(0, 0, 0, 1)
+        assertEquals(HomeItem.App("b"), swapped.page(0)[0])
+        assertEquals(HomeItem.App("a"), swapped.page(0)[1])
+    }
+
+    @Test
+    fun swappingWithItselfChangesNothing() {
+        val layout = HomeLayout(listOf(listOf(HomeItem.App("a"))))
+        assertEquals(layout, layout.withItemsSwapped(0, 0, 0, 0))
+    }
+
+    @Test
+    fun swappingAnItemThatIsNotThereLeavesTheLayoutAlone() {
+        val layout = HomeLayout(listOf(listOf(HomeItem.App("a"))))
+        assertEquals(layout, layout.withItemsSwapped(0, 5, 0, 0))
+    }
+
+    @Test
+    fun swappingLosesNothing() {
+        val layout = HomeLayout(listOf(listOf(HomeItem.App("a"), HomeItem.App("b"), HomeItem.App("c"))))
+        val swapped = layout.withItemsSwapped(0, 0, 0, 2)
+        assertEquals(setOf("a", "b", "c"), swapped.allKeys().toSet())
+        assertEquals(3, swapped.page(0).size)
+    }
 }

@@ -65,6 +65,36 @@ data class HomeLayout(
     }
 
     /** Moves one item to a position on a page. Indices are clamped, never thrown on. */
+    /**
+     * Exchanges two items in place.
+     *
+     * Dragging one icon onto another in a grid should exchange them, not shove the second
+     * one along: the cell is what the user aimed at, and both keep the cell they were
+     * dropped into. Insertion stays available as [withItemMoved] for a deliberate reorder.
+     */
+    fun withItemsSwapped(fromPage: Int, fromIndex: Int, toPage: Int, toIndex: Int): HomeLayout {
+        val source = pages.getOrNull(fromPage)?.getOrNull(fromIndex) ?: return this
+        val target = pages.getOrNull(toPage)?.getOrNull(toIndex) ?: return this
+        if (fromPage == toPage && fromIndex == toIndex) return this
+
+        val pages = pages.toMutableList()
+        if (fromPage == toPage) {
+            // One list, both writes: two copies would overwrite each other.
+            val single = pages[fromPage].toMutableList()
+            single[fromIndex] = target
+            single[toIndex] = source
+            pages[fromPage] = single
+        } else {
+            val from = pages[fromPage].toMutableList()
+            val to = pages[toPage].toMutableList()
+            from[fromIndex] = target
+            to[toIndex] = source
+            pages[fromPage] = from
+            pages[toPage] = to
+        }
+        return copy(pages = pages)
+    }
+
     fun withItemMoved(fromPage: Int, fromIndex: Int, toPage: Int, toIndex: Int): HomeLayout {
         val source = page(fromPage).getOrNull(fromIndex) ?: return this
         val pages = pages.toMutableList()
