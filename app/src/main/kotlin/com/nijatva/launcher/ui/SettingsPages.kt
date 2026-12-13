@@ -1254,6 +1254,16 @@ fun StyleSettingsPage(
         SettingsStyleSwitch(onStyle = true, onSettings = onBack, onStyleClick = { })
 
         SectionHeader(text = stringResource(R.string.settings_group_visuals))
+        ToggleRow(
+            title = "Nijatva taste",
+            caption = if (state.prefs.nijatvaTaste) {
+                "AMOLED black with emerald edges"
+            } else {
+                "Cool blue-grey, the Pixel-style surface"
+            },
+            checked = state.prefs.nijatvaTaste,
+            onChange = { state.prefs.toggleNijatvaTaste(it) },
+        )
         ActionRow(
             title = stringResource(R.string.settings_backup),
             caption = stringResource(R.string.backup_create_note),

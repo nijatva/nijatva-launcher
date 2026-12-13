@@ -122,7 +122,7 @@ class MainActivity : ComponentActivity() {
                     }
                     state.prefs.setWelcomed(true)
                 }
-                NijatvaTheme(dark = dark, accent = accent) {
+                NijatvaTheme(dark = dark, accent = accent, taste = state.prefs.nijatvaTaste) {
                     Surface(
                         modifier = Modifier.fillMaxSize(),
                         color = MaterialTheme.colorScheme.background,
@@ -137,7 +137,7 @@ class MainActivity : ComponentActivity() {
                 return@setContent
             }
 
-            NijatvaTheme(dark = dark, accent = accent) {
+            NijatvaTheme(dark = dark, accent = accent, taste = state.prefs.nijatvaTaste) {
                 androidx.compose.runtime.CompositionLocalProvider(
                     LocalIconRadius provides state.prefs.iconRadius,
                 ) {

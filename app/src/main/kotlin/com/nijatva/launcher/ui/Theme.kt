@@ -29,18 +29,25 @@ import com.nijatva.signature.SignatureTheme
 fun NijatvaTheme(
     dark: Boolean,
     accent: Int,
+    taste: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
-    val background = Color(SignatureTheme.background(context))
-    val surface = Color(SignatureTheme.surface(context))
-    val onSurface = Color(SignatureTheme.onSurface(context))
-    val muted = Color(SignatureTheme.muted(context))
-    val hairline = Color(SignatureTheme.hairline(context))
-    val accentColour = Color(accent)
+    // The prototype's two palettes. With the taste on, the surface is AMOLED black and the
+    // edges are emerald; with it off, the cool blue-grey a Pixel-style launcher uses.
+    val background = if (taste && dark) Color(0xFF000000) else Color(SignatureTheme.background(context))
+    val surface = if (taste && dark) Color(0xFF0B110E) else Color(SignatureTheme.surface(context))
+    val onSurface = if (taste && dark) Color(0xFFF4F7F5) else Color(SignatureTheme.onSurface(context))
+    val muted = if (taste && dark) Color(0xFF9FB3A8) else Color(SignatureTheme.muted(context))
+    val hairline = if (taste && dark) Color(0x523CB371) else Color(SignatureTheme.hairline(context))
+    val accentColour = if (taste && dark) Color(0xFF2E8B57) else Color(accent)
     // surfaceAlt has no light entry in the generated resources; the light value is
     // tokens.json surfaceAlt.light, kept here rather than invented.
-    val surfaceAlt = if (dark) colorResource(R.color.nj_surface_alt) else Color(0xFFF1F0EC)
+    val surfaceAlt = when {
+        taste && dark -> Color(0xFF121B16)
+        dark -> colorResource(R.color.nj_surface_alt)
+        else -> Color(0xFFF1F0EC)
+    }
 
     val scheme = if (dark) {
         darkColorScheme(

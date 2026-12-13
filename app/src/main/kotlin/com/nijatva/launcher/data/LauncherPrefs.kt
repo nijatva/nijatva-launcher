@@ -97,7 +97,7 @@ class LauncherPrefs(context: Context) {
             iconPackPref, blurRadiusPref, folderRadiusPref, folderColourPref,
             twoFingerUpPref, twoFingerDownPref, gridPaddingPref, frequentlyUsedPref,
             smartFoldersPref, searchProviderPref, contactsInSearchPref, filesInSearchPref,
-            minimalModePref,
+            minimalModePref, nijatvaTastePref,
         )
 
     /** Everything the user changed, as one JSON object, for a backup file. */
@@ -170,6 +170,19 @@ class LauncherPrefs(context: Context) {
     val minimalMode: Boolean get() = minimalModePref.get()
 
     fun toggleMinimalMode(on: Boolean) = minimalModePref.set(on)
+
+    /**
+     * Nijatva's own surface, instead of the Pixel-style one.
+     *
+     * The prototype carries both palettes: a cool blue-grey "Pixel" look and an AMOLED black
+     * with emerald edges. This is the switch between them, and it is on by default — this is
+     * Nijatva's launcher, and the taste is the point.
+     */
+    private val nijatvaTastePref = BoolPref(KEY_NIJATVA_TASTE, true, prefs)
+
+    val nijatvaTaste: Boolean get() = nijatvaTastePref.get()
+
+    fun toggleNijatvaTaste(on: Boolean) = nijatvaTastePref.set(on)
 
     /** Contacts in search. Off unless the user turned it on and granted the permission. */
     private val contactsInSearchPref = BoolPref(KEY_CONTACTS_SEARCH, false, prefs)
@@ -1081,6 +1094,7 @@ class LauncherPrefs(context: Context) {
         private const val KEY_BLUR = "blur_enabled"
         private const val KEY_DOCK_LABELS = "dock_labels"
         private const val KEY_CONTACTS_SEARCH = "contacts_in_search"
+        private const val KEY_NIJATVA_TASTE = "nijatva_taste"
         private const val KEY_MINIMAL = "minimal_mode"
         private const val KEY_FILES_SEARCH = "files_in_search"
         private const val KEY_FOLDER_COLS = "folder_columns"
