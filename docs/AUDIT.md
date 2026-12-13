@@ -56,7 +56,7 @@ Counts: **9 implemented, 10 partial, 1 absent (universal search across contacts/
 | 3 | Dock count had no settings row | `SettingsPages.kt` | the preference existed, but nothing let the user change it, and the real dock ignored it while the preview honoured it — fixed this round |
 | 4 | ~~Widgets cannot be resized~~ — **partly fixed** | `WidgetStrip.kt` | three heights (76 / 140 / 220 dp) per widget, stored and applied, with Remove; free positioning on a canvas is still not there |
 | 5 | ~~Grid changes drop items~~ — **checked, not true** | `HomeScreen.kt` | the page grid is a `LazyVerticalGrid`, so extra items scroll; the only `.take()` is the folder preview, which is intended |
-| 6 | "Rows" sets cell height, not a row limit | `HomeScreen.kt` | `cellHeight = maxHeight / rows`; a page with more items than rows x columns scrolls instead of paging |
+| 6 | ~~"Rows" is misleading~~ — **wording fixed** | `res/values/strings.xml` | it sets how many rows are on screen; the caption now says so, and 39 strings that had no Hindi translation were added |
 | 7 | ~~Universal search has no sources~~ — **mostly fixed** | `SearchScreen.kt` | settings, contacts, photos/video and the hub all search now; messages still missing |
 
 Bug 5 was wrong and is corrected above. It was written from reading `HomeLayout` alone, where
@@ -79,6 +79,16 @@ or making it page is a decision for the next round, not a data-loss fix.
 | property/function JVM clash | 11 setters, twice |
 | string used but not declared | 3 |
 | preference nothing reads | 1 |
+
+## Lawnchair mapping
+
+`docs/LAWNCHAIR-MAPPING.md` maps each system to its Lawnchair source file and to the Nijatva
+file that answers it: 12 equivalent, 18 partial, 11 missing.
+
+The eleven missing ones are one thing, not eleven: **a cell coordinate**. Free widget
+placement, collision detection, drag preview, dock drag and the responsive grid all need the
+`CellLayout` model that Lawnchair inherits from Launcher3. `HomeLayout` stores ordered lists,
+so none of them can be built on it without changing what it stores.
 
 ## Recommended order
 

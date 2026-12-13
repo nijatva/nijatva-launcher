@@ -115,7 +115,7 @@
     <string name="settings_developer_note">Who made this, and the suite</string>
 
     <!-- Grid, home options and effects -->
-    <string name="settings_rows_note">Rows of icons on each page</string>
+    <string name="settings_rows_note">Rows on screen per page; more apps scroll</string>
     <string name="settings_rows">%1$d rows</string>
     <string name="settings_home_options">Home screen</string>
     <string name="settings_separate_drawer">Separate app drawer</string>

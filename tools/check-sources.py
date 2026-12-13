@@ -156,6 +156,22 @@ def main():
     if missing:
         problems += fail("String resources used but not declared:", missing)
 
+    # ---------------------------------------------------------------- translation parity
+    # A string added to values but not to values-hi shows English inside a Hindi screen.
+    base_dir = ROOT / "app/src/main/res/values"
+    hi_file = ROOT / "app/src/main/res/values-hi/strings.xml"
+    if base_dir.exists() and hi_file.exists():
+        declared_base = set()
+        for res_file in base_dir.glob("*.xml"):
+            declared_base |= set(re.findall(r'<string name="([^"]+)"', res_file.read_text()))
+        declared_hi = set(re.findall(r'<string name="([^"]+)"', hi_file.read_text()))
+        absent = sorted(declared_base - declared_hi)
+        if absent:
+            problems += fail(
+                "Strings with no Hindi translation:",
+                [f"{name} is missing from values-hi/strings.xml" for name in absent],
+            )
+
     # ---------------------------------------------------------------- dead preferences
     prefs_file = ROOT / "app/src/main/kotlin/com/nijatva/launcher/data/LauncherPrefs.kt"
     if prefs_file.exists():
