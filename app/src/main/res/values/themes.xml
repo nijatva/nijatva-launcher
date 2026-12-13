@@ -2,7 +2,8 @@
 <!-- The shell theme the manifest points at. Colours come from nijatva-design, not from here. -->
 <resources>
     <style name="Theme.Nijatva" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/nj_bg</item>
+        <!-- The splash: the suite background with the app's mark, painted before the first frame. -->
+        <item name="android:windowBackground">@drawable/nj_splash</item>
         <item name="android:statusBarColor">@color/nj_bg</item>
         <item name="android:navigationBarColor">@color/nj_bg</item>
         <item name="android:windowLightStatusBar">false</item>
