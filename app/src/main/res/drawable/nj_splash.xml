@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    The launch screen, drawn by the window itself: no activity, no dependency, no library.
+    Android paints this before the first frame of the app, so it is the only thing that can
+    appear instantly on every version from 21 up.
+
+    The colour is the suite background, and the mark is the app's own launcher icon, so opening
+    any Nijatva app looks like opening the same product.
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/nj_bg" />
+    <item
+        android:width="96dp"
+        android:height="96dp"
+        android:gravity="center"
+        android:drawable="@mipmap/ic_launcher" />
+</layer-list>
