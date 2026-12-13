@@ -297,9 +297,9 @@ private fun SettingsHub(
             Spacer(modifier = Modifier.height(20.dp))
             SectionHeader(text = stringResource(R.string.settings_group_search))
             NavRow(
-                title = stringResource(R.string.widget_add),
-                caption = stringResource(R.string.widget_add_note),
-                onClick = { showWidgetPicker = true },
+                title = "At a Glance",
+                caption = "What the clock area shows",
+                onClick = { onOpenPage(PAGE_GLANCE) },
             )
             for (id in state.widgets.ids) {
                 Row(

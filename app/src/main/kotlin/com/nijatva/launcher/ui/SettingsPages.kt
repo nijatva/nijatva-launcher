@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -47,6 +48,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -94,10 +96,14 @@ fun SettingsPage(
                 .fillMaxWidth()
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = 16.dp)
+                // The gap belongs inside the scroll, not beside it: a Spacer after the
+                // column cannot be scrolled to, so the last control sat under the gesture
+                // bar and the chips at the bottom of Search were cut off.
+                .padding(bottom = 48.dp)
+                .navigationBarsPadding(),
             content = content,
         )
-        Spacer(modifier = Modifier.height(24.dp))
     }
 }
 
@@ -829,8 +835,14 @@ fun SearchSettingsPage(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(modifier = Modifier.height(8.dp))
+        // With web search off the engine has nothing to answer, so the chips say so instead
+        // of staying tappable and doing nothing.
+        val enginesEnabled = state.prefs.webSearch
         Row(
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .alpha(if (enginesEnabled) 1f else 0.45f),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             val engines = listOf(
@@ -842,6 +854,7 @@ fun SearchSettingsPage(
             engines.forEachIndexed { index, label ->
                 FilterChip(
                     selected = state.prefs.searchEngine == index,
+                    enabled = enginesEnabled,
                     onClick = { state.prefs.setSearchEngineChoice(index) },
                     label = { Text(text = stringResource(label)) },
                 )

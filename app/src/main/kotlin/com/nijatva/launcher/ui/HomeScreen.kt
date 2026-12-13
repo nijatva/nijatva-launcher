@@ -642,13 +642,19 @@ private fun HomePage(
 ) {
     val prefsPadding = state.prefs.gridPadding
 
-    // Without a separate drawer, page one is everything. With one, an empty layout also
-    // shows everything, so a fresh install is never blank.
-    val showEverything = forceAllApps || (state.prefs.layout.allKeys().isEmpty() && pageIndex == 0)
-    val fallback = if (showEverything) state.visibleApps() else emptyList()
-    val slots = if (showEverything) emptyList() else state.pageSlots(pageIndex)
+    // A fresh install gets a short curated set, not every installed app: the fallback used
+    // to be the whole app list, which is what put 161 tiles — work profile included — on a
+    // home screen nobody had set up yet.
+    val emptyHome = state.prefs.layout.allKeys().isEmpty() && pageIndex == 0
+    val showEverything = forceAllApps && !emptyHome
+    val fallback = when {
+        showEverything -> state.visibleApps()
+        emptyHome -> state.firstHomeApps()
+        else -> emptyList()
+    }
+    val slots = if (showEverything || emptyHome) emptyList() else state.pageSlots(pageIndex)
 
-    val tiles: List<Tile> = if (showEverything) {
+    val tiles: List<Tile> = if (showEverything || emptyHome) {
         fallback.map { Tile.AppTile(it, -1) }
     } else {
         slots.mapNotNull { (slot, item) ->

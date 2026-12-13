@@ -211,6 +211,32 @@ class LauncherState(context: Context) {
 
     // ---------------------------------------------------------------- system
 
+    /**
+     * What a brand-new home screen starts with.
+     *
+     * Deliberately short and personal-only: the phone, messages, a browser, the camera and
+     * Settings when they exist, then the first few other personal apps up to eight. Work
+     * apps never appear here — they belong to their own tab, and a home screen cluttered
+     * with a second profile's apps is not a home screen anyone chose.
+     */
+    fun firstHomeApps(limit: Int = 8): List<AppEntry> {
+        val personal = visibleApps().filter { !it.isWork }
+        val wanted = listOf(
+            SuiteApps.DIALER, SuiteApps.CONTACTS, SuiteApps.MESSAGES,
+            SuiteApps.BROWSER, SuiteApps.CAMERA, SuiteApps.GALLERY,
+        )
+        val picked = mutableListOf<AppEntry>()
+        for (pkg in wanted) {
+            personal.firstOrNull { SuiteApps.matches(it.packageName, pkg) }?.let { picked.add(it) }
+        }
+        personal.firstOrNull { it.packageName.contains("settings", true) }?.let { picked.add(it) }
+        for (entry in personal) {
+            if (picked.size >= limit) break
+            if (picked.none { it.key == entry.key }) picked.add(entry)
+        }
+        return picked.take(limit)
+    }
+
     fun isDefaultHome(): Boolean = repository.isDefaultHome()
 
     /** Opens an app in the profile it belongs to. False when the system refuses. */

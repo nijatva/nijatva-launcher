@@ -179,9 +179,11 @@ fun WidgetPickerSheet(
         providers
             .map { provider ->
                 val pkg = provider.provider.packageName
-                val appLabel = runCatching {
-                    pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
-                }.getOrNull() ?: pkg
+                // A widget provider can belong to another profile, which this package manager
+                // cannot resolve — that is why raw names like com.snapchat.android were
+                // showing. LauncherApps knows every profile; a cleaned-up package name is the
+                // last resort, and never the first.
+                val appLabel = WidgetLabels.labelFor(context, pkg)
                 Triple(provider, pkg, appLabel)
             }
             .filter { (_, _, appLabel) ->

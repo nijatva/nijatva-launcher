@@ -203,7 +203,21 @@ class AppRepository(private val context: Context) {
     }
 
     /** True when this package is the resolved handler for the HOME intent. */
+    /**
+     * True when this app is the device's home app right now.
+     *
+     * Two checks, because neither is complete on its own. The role manager answers the
+     * question the system actually holds (API 29+); resolving the HOME intent answers it on
+     * older versions and catches a launcher chosen through a different path. Reading a saved
+     * preference would answer a question nobody asked.
+     */
     fun isDefaultHome(): Boolean {
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            val roles = context.getSystemService(android.app.role.RoleManager::class.java)
+            if (roles != null && roles.isRoleAvailable(android.app.role.RoleManager.ROLE_HOME)) {
+                return roles.isRoleHeld(android.app.role.RoleManager.ROLE_HOME)
+            }
+        }
         val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
         val resolved = context.packageManager.resolveActivity(home, 0) ?: return false
         return resolved.activityInfo?.packageName == context.packageName

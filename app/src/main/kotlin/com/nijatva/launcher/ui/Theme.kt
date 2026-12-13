@@ -46,8 +46,14 @@ fun NijatvaTheme(
         darkColorScheme(
             primary = accentColour,
             onPrimary = Color(SignatureTheme.onAccent(accent)),
+            // Without these two, a selected chip draws Material's default purple — which is
+            // what every "selected" pill in this app was showing.
+            primaryContainer = accentColour.copy(alpha = 0.22f),
+            onPrimaryContainer = onSurface,
             secondary = colorResource(R.color.nj_accent_alt),
             onSecondary = Color(0xFF101820),
+            secondaryContainer = accentColour.copy(alpha = 0.16f),
+            onSecondaryContainer = onSurface,
             tertiary = colorResource(R.color.nj_accent_deep),
             background = background,
             onBackground = onSurface,
@@ -63,8 +69,12 @@ fun NijatvaTheme(
         lightColorScheme(
             primary = accentColour,
             onPrimary = Color(SignatureTheme.onAccent(accent)),
+            primaryContainer = accentColour.copy(alpha = 0.22f),
+            onPrimaryContainer = onSurface,
             secondary = colorResource(R.color.nj_accent_alt),
             onSecondary = Color(0xFF101820),
+            secondaryContainer = accentColour.copy(alpha = 0.16f),
+            onSecondaryContainer = onSurface,
             tertiary = colorResource(R.color.nj_accent_deep),
             background = background,
             onBackground = onSurface,

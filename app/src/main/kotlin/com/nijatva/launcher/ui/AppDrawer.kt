@@ -267,7 +267,7 @@ fun AppDrawer(
             }
 
             // ---------------------------------------------------------------- the suite
-            if (nijatva.isNotEmpty() && filter != FILTER_NIJATVA) {
+            if (nijatva.isNotEmpty() && filter == FILTER_PERSONAL) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
