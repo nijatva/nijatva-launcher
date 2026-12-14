@@ -14,8 +14,8 @@ android {
         applicationId = "com.nijatva.launcher"
         minSdk = 26
         targetSdk = 35
-        versionCode = 81
-        versionName = "0.17.1"
+        versionCode = 82
+        versionName = "0.17.2"
         resourceConfigurations += listOf("en", "hi")
     }
 

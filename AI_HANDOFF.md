@@ -20,6 +20,9 @@ Glance header, upar page dots, neeche icons, bina background dock, sabse neeche 
 ## App drawer (Lawnchair jaisa, untested)
 Sheet, search, suggestions, Personal/Work tabs, work notice, pause work apps, scroll thumb. Nijatva tab aur A-Z strip hataye gaye.
 
+## Menu, widget picker, settings hub (Lawnchair jaisa, untested)
+Picker mein Essentials aur shortcuts abhi nahi. Placed widgets hatane ke liye home par long-press.
+
 ## Baaki kaam (priority order)
 1. Build aur test: `./gradlew :app:testDebugUnitTest :app:assembleDebug`. `com.nijatva:signature` ke liye GITHUB_ACTOR aur GITHUB_TOKEN (read:packages) chahiye.
 2. Cell grid: `HomeLayout` mein har item ki cellX, cellY, spanX, spanY rakhein; purane layout ka migration aur tests likhein; `data/CellGrid.kt` ko UI se jodein.

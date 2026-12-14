@@ -1,5 +1,26 @@
 package com.nijatva.launcher.ui
 
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Face
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.ThumbUp
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
 import android.appwidget.AppWidgetHost
 import android.net.Uri
 import android.widget.Toast
@@ -59,6 +80,7 @@ private const val PAGE_ACCENT = 13
 private const val PAGE_GLANCE = 14
 private const val PAGE_SEARCHBAR = 15
 private const val PAGE_ABOUT = 16
+private const val PAGE_HIDDEN = 17
 
 /**
  * Settings: a hub, and one page per thing you can change.
@@ -98,6 +120,7 @@ fun SettingsScreen(
         PAGE_GLANCE -> AtAGlancePage(state) { page = PAGE_HUB }
         PAGE_SEARCHBAR -> SearchBarPage(state) { page = PAGE_HUB }
         PAGE_ABOUT -> AboutPage { page = PAGE_HUB }
+        PAGE_HIDDEN -> HiddenAppsPage(state) { page = PAGE_HUB }
         PAGE_STYLE -> StyleSettingsPage(
             state = state,
             onOpenPage = { page = it },
@@ -179,9 +202,10 @@ private fun SettingsHub(
         if (restored) (context as? android.app.Activity)?.recreate()
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    var menuOpen by remember { mutableStateOf(false) }
+    Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 16.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onBack) {
@@ -193,9 +217,35 @@ private fun SettingsHub(
             }
             Text(
                 text = stringResource(R.string.settings_title),
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.weight(1f),
             )
+            Box {
+                IconButton(onClick = { menuOpen = true }) {
+                    Icon(
+                        imageVector = Icons.Default.MoreVert,
+                        contentDescription = "More",
+                        tint = MaterialTheme.colorScheme.onBackground,
+                    )
+                }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.settings_appearance)) },
+                        onClick = {
+                            menuOpen = false
+                            context.startActivity(Signature.appearance(context))
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.settings_developer)) },
+                        onClick = {
+                            menuOpen = false
+                            context.startActivity(Signature.developer(context))
+                        },
+                    )
+                }
+            }
         }
 
         Column(
@@ -204,189 +254,32 @@ private fun SettingsHub(
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            SettingsStyleSwitch(
-                onStyle = false,
-                onSettings = { },
-                onStyleClick = { onOpenPage(PAGE_STYLE) },
-            )
-
-            // ---- default home
-            SectionHeader(text = stringResource(R.string.settings_group_general))
-            if (matches(stringResource(R.string.settings_set_home))) {
-                NavRow(
-                    title = stringResource(R.string.settings_set_home),
-                    caption = stringResource(
-                        if (isDefaultHome) R.string.settings_is_home else R.string.settings_not_home,
-                    ),
-                    onClick = onOpenHomeSettings,
+            if (!isDefaultHome) {
+                HubRow(
+                    Icons.Default.Info,
+                    stringResource(R.string.settings_set_home),
+                    stringResource(R.string.settings_not_home),
+                    onOpenHomeSettings,
                 )
-
-                // ---- one entry per page
-                Spacer(modifier = Modifier.height(20.dp))
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                    placeholder = { Text(text = stringResource(R.string.settings_search_hint)) },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Default.Search,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    },
-                    singleLine = true,
-                )
-                SectionHeader(text = stringResource(R.string.settings_group_customise))
-                NavRow(
-                    title = stringResource(R.string.settings_page_home),
-                    caption = stringResource(R.string.settings_page_home_note),
-                    onClick = { onOpenPage(PAGE_HOME) },
-                )
+                Spacer(modifier = Modifier.height(12.dp))
             }
-            if (matches(stringResource(R.string.settings_page_dock))) {
-                NavRow(
-                    title = stringResource(R.string.settings_page_dock),
-                    caption = stringResource(R.string.settings_page_dock_note),
-                    onClick = { onOpenPage(PAGE_DOCK) },
-                )
-            }
-            if (matches(stringResource(R.string.settings_page_drawer))) {
-                NavRow(
-                    title = stringResource(R.string.settings_page_drawer),
-                    caption = stringResource(R.string.settings_page_drawer_note),
-                    onClick = { onOpenPage(PAGE_DRAWER) },
-                )
-            }
-            if (matches(stringResource(R.string.settings_page_folders))) {
-                NavRow(
-                    title = stringResource(R.string.settings_page_folders),
-                    caption = stringResource(R.string.settings_page_folders_note),
-                    onClick = { onOpenPage(PAGE_FOLDERS) },
-                )
-            }
-            if (matches(stringResource(R.string.settings_page_search))) {
-                NavRow(
-                    title = stringResource(R.string.settings_page_search),
-                    caption = stringResource(R.string.settings_page_search_note),
-                    onClick = { onOpenPage(PAGE_SEARCH) },
-                )
-            }
-            if (matches(stringResource(R.string.settings_page_gestures))) {
-                NavRow(
-                    title = stringResource(R.string.settings_page_gestures),
-                    caption = stringResource(R.string.settings_page_gestures_note),
-                    onClick = { onOpenPage(PAGE_GESTURES) },
-                )
-            }
-            if (matches(stringResource(R.string.settings_page_defaults))) {
-                NavRow(
-                    title = stringResource(R.string.settings_page_defaults),
-                    caption = stringResource(R.string.settings_page_defaults_note),
-                    onClick = { onOpenPage(PAGE_DEFAULTS) },
-                )
-            }
-            if (matches(stringResource(R.string.settings_optional))) {
-                NavRow(
-                    title = stringResource(R.string.settings_optional),
-                    caption = stringResource(R.string.settings_optional_hub_note),
-                    onClick = { onOpenPage(PAGE_OPTIONAL) },
-                )
-            }
-
-            // ---- widgets and appearance
-            Spacer(modifier = Modifier.height(20.dp))
-            SectionHeader(text = stringResource(R.string.settings_group_search))
-            NavRow(
-                title = "At a Glance",
-                caption = "What the clock area shows",
-                onClick = { onOpenPage(PAGE_GLANCE) },
-            )
-            for (id in state.widgets.ids) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stringResource(R.string.widget_row, id),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f),
-                    )
-                    TextButton(onClick = {
-                        state.widgets.remove(id)
-                        widgetHost.deleteAppWidgetId(id)
-                    }) {
-                        Text(text = stringResource(R.string.widget_remove))
-                    }
-                }
-            }
-            NavRow(
-                title = stringResource(R.string.settings_appearance),
-                caption = stringResource(R.string.settings_appearance_note),
-                onClick = { context.startActivity(Signature.appearance(context)) },
-            )
-
-            // ---- privacy and backup
-            Spacer(modifier = Modifier.height(20.dp))
-            SectionHeader(text = stringResource(R.string.settings_group_privacy))
-            Text(
-                text = stringResource(R.string.settings_hidden_note),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            if (hidden.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.settings_hidden_empty),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(vertical = 12.dp),
-                )
-            } else {
-                for (entry in hidden) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        AppIcon(entry = entry, size = 32.dp)
-                        Text(
-                            text = entry.label,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier.weight(1f),
-                        )
-                        TextButton(onClick = { state.prefs.show(entry.key) }) {
-                            Text(text = stringResource(R.string.settings_show))
-                        }
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                text = stringResource(R.string.settings_backup_note),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            NavRow(
-                title = stringResource(R.string.backup_export),
-                caption = stringResource(R.string.backup_export_note),
-                onClick = { exporter.launch("nijatva-launcher-backup.json") },
-            )
-            NavRow(
-                title = stringResource(R.string.backup_import),
-                caption = stringResource(R.string.backup_import_note),
-                onClick = { importer.launch(arrayOf("application/json", "text/plain", "*/*")) },
-            )
-            NavRow(
-                title = stringResource(R.string.settings_developer),
-                caption = stringResource(R.string.settings_developer_note),
-                onClick = { context.startActivity(Signature.developer(context)) },
-            )
-
+            val top = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 4.dp, bottomEnd = 4.dp)
+            val end = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 20.dp, bottomEnd = 20.dp)
+            HubRow(Icons.Default.Build, "General", "Colours, icon shape, style", { onOpenPage(PAGE_STYLE) }, top)
+            HubRow(Icons.Default.Home, "Home screen", "Grid, icons", { onOpenPage(PAGE_HOME) })
+            HubRow(Icons.Default.Face, "At a Glance", "What to show", { onOpenPage(PAGE_GLANCE) })
+            HubRow(Icons.Default.Star, "Dock", "Icon count, background", { onOpenPage(PAGE_DOCK) })
+            HubRow(Icons.Default.Menu, "App drawer", "Column count, icons", { onOpenPage(PAGE_DRAWER) })
+            HubRow(Icons.Default.Search, "Search bar", "Search provider, web search", { onOpenPage(PAGE_SEARCH) })
+            HubRow(Icons.AutoMirrored.Filled.List, "Folders", "Appearance and columns", { onOpenPage(PAGE_FOLDERS) })
+            HubRow(Icons.Default.ThumbUp, "Gestures", "Taps and swipes", { onOpenPage(PAGE_GESTURES) })
+            HubRow(Icons.Default.Lock, "Hidden apps", "${hidden.size} hidden", { onOpenPage(PAGE_HIDDEN) })
+            HubRow(Icons.Default.Check, "Default apps", "Phone, browser, camera", { onOpenPage(PAGE_DEFAULTS) })
+            HubRow(Icons.Default.Settings, "Optional features", "Contacts and files in search", { onOpenPage(PAGE_OPTIONAL) })
+            HubRow(Icons.Default.Refresh, "Backup and restore", "Save current setup, restore backups", { onOpenPage(PAGE_BACKUP) })
+            HubRow(Icons.Default.Info, "About", "Nijatva Launcher", { onOpenPage(PAGE_ABOUT) }, end)
             Spacer(modifier = Modifier.height(16.dp))
             PrivacyBanner()
             Spacer(modifier = Modifier.height(24.dp))
@@ -399,5 +292,58 @@ private fun SettingsHub(
             onDismiss = { showWidgetPicker = false },
             onBound = { id -> state.widgets.add(id) },
         )
+    }
+}
+
+@Composable
+private fun HubRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    caption: String,
+    onClick: () -> Unit,
+    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(4.dp),
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 20.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(18.dp),
+    ) {
+        Icon(imageVector = icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+            Text(caption, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun HiddenAppsPage(state: LauncherState, onBack: () -> Unit) {
+    val hidden = state.hiddenApps()
+    Column(
+        modifier = Modifier.fillMaxSize().statusBarsPadding()
+            .verticalScroll(rememberScrollState()).padding(16.dp),
+    ) {
+        TextButton(onClick = onBack) { Text(stringResource(R.string.nj_back)) }
+        if (hidden.isEmpty()) {
+            Text(stringResource(R.string.settings_hidden_empty), color = MaterialTheme.colorScheme.onBackground)
+        }
+        for (entry in hidden) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                AppIcon(entry = entry, size = 32.dp)
+                Text(entry.label, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f))
+                TextButton(onClick = { state.prefs.show(entry.key) }) {
+                    Text(stringResource(R.string.settings_show))
+                }
+            }
+        }
     }
 }

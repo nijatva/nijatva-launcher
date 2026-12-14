@@ -1,5 +1,6 @@
 package com.nijatva.launcher.ui
 
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import android.app.Activity
 import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetManager
@@ -139,29 +140,33 @@ fun WidgetPickerSheet(
 ) {
     val context = LocalContext.current
     val manager = remember(context) { AppWidgetManager.getInstance(context) }
-    val providers = remember(context) {
-        runCatching { manager.installedProviders }.getOrDefault(emptyList())
+    val launcherApps = remember(context) {
+        context.getSystemService(android.content.pm.LauncherApps::class.java)
     }
+    val profiles = remember(context) {
+        runCatching { launcherApps?.profiles }.getOrNull().orEmpty()
+            .ifEmpty { listOf(android.os.Process.myUserHandle()) }
+    }
+    var tab by remember { mutableStateOf(0) }
+    val user = profiles.getOrNull(tab) ?: profiles.first()
     var query by remember { mutableStateOf("") }
     var pendingId by remember { mutableStateOf<Int?>(null) }
-    val expanded = remember { mutableStateMapOf<String, Boolean>() }
+    var openPackage by remember { mutableStateOf<String?>(null) }
 
     val binder = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
     ) { result ->
         val id = pendingId
         pendingId = null
-        if (id == null) {
-            onDismiss()
-            return@rememberLauncherForActivityResult
+        if (id != null) {
+            if (result.resultCode == Activity.RESULT_OK) onBound(id) else host.deleteAppWidgetId(id)
         }
-        if (result.resultCode == Activity.RESULT_OK) onBound(id) else host.deleteAppWidgetId(id)
         onDismiss()
     }
 
     fun choose(provider: AppWidgetProviderInfo) {
         val id = host.allocateAppWidgetId()
-        if (manager.bindAppWidgetIdIfAllowed(id, provider.provider)) {
+        if (manager.bindAppWidgetIdIfAllowed(id, provider.profile, provider.provider, null)) {
             onBound(id)
             onDismiss()
         } else {
@@ -169,30 +174,22 @@ fun WidgetPickerSheet(
             binder.launch(
                 Intent(AppWidgetManager.ACTION_APPWIDGET_BIND)
                     .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
-                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, provider.provider),
+                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, provider.provider)
+                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER_PROFILE, provider.profile),
             )
         }
     }
 
     val pm = context.packageManager
+    val dpi = context.resources.displayMetrics.densityDpi
+    val density = context.resources.displayMetrics.density
     val needle = query.trim().lowercase()
-    val grouped = remember(providers, needle) {
-        providers
-            .map { provider ->
-                val pkg = provider.provider.packageName
-                // A widget provider can belong to another profile, which this package manager
-                // cannot resolve — that is why raw names like com.snapchat.android were
-                // showing. LauncherApps knows every profile; a cleaned-up package name is the
-                // last resort, and never the first.
-                val appLabel = WidgetLabels.labelFor(context, pkg)
-                Triple(provider, pkg, appLabel)
-            }
-            .filter { (_, _, appLabel) ->
-                needle.isEmpty() || appLabel.lowercase().contains(needle)
-            }
-            .groupBy { it.second }
-            .toList()
-            .sortedBy { it.second.first().third.lowercase() }
+    val grouped = remember(user, needle) {
+        runCatching { manager.getInstalledProvidersForProfile(user) }.getOrNull().orEmpty()
+            .groupBy { it.provider.packageName }
+            .map { (pkg, list) -> Triple(pkg, WidgetLabels.labelFor(context, pkg), list) }
+            .filter { needle.isEmpty() || it.second.lowercase().contains(needle) }
+            .sortedBy { it.second.lowercase() }
     }
 
     ModalBottomSheet(
@@ -204,15 +201,16 @@ fun WidgetPickerSheet(
             text = "Widgets",
             style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(start = 24.dp, bottom = 12.dp),
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
         )
 
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp)
+                .padding(horizontal = 12.dp)
                 .clip(RoundedCornerShape(26.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
                 .padding(horizontal = 18.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -243,83 +241,145 @@ fun WidgetPickerSheet(
             )
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        if (profiles.size > 1) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                listOf("Personal", "Work").forEachIndexed { index, label ->
+                    val selected = tab == index
+                    Text(
+                        text = label,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (selected) {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(
+                                if (selected) {
+                                    MaterialTheme.colorScheme.primaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceVariant
+                                },
+                            )
+                            .clickable {
+                                tab = index
+                                openPackage = null
+                            }
+                            .padding(vertical = 14.dp),
+                    )
+                }
+            }
+        } else {
+            Spacer(modifier = Modifier.height(12.dp))
+        }
 
         LazyColumn(
             modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(bottom = 32.dp),
+            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            items(items = grouped, key = { it.first }) { (pkg, entries) ->
-                val appLabel = entries.first().third
-                val open = expanded[pkg] == true
-
-                Row(
+            items(items = grouped, key = { it.first }) { (pkg, appLabel, entries) ->
+                val open = openPackage == pkg
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { expanded[pkg] = !open }
-                        .padding(horizontal = 20.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)),
                 ) {
-                    runCatching { pm.getApplicationIcon(pkg) }.getOrNull()?.let { drawable ->
-                        val bitmap = remember(drawable) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { openPackage = if (open) null else pkg }
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        val icon = remember(pkg, user) {
                             runCatching {
-                                drawable.toBitmap(width = 84, height = 84).asImageBitmap()
+                                val drawable = launcherApps?.getActivityList(pkg, user)
+                                    ?.firstOrNull()?.getBadgedIcon(0)
+                                    ?: pm.getApplicationIcon(pkg)
+                                drawable.toBitmap(width = 96, height = 96).asImageBitmap()
                             }.getOrNull()
                         }
-                        if (bitmap != null) {
-                            Image(
-                                bitmap = bitmap,
-                                contentDescription = null,
-                                modifier = Modifier
-                                    .size(44.dp)
-                                    .clip(RoundedCornerShape(12.dp)),
-                            )
+                        if (icon != null) {
+                            Image(bitmap = icon, contentDescription = null, modifier = Modifier.size(48.dp))
                         }
-                    }
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(start = 16.dp),
-                    ) {
-                        Text(
-                            text = appLabel,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        Text(
-                            text = "${entries.size} widget" + if (entries.size == 1) "" else "s",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Icon(
-                        imageVector = Icons.Default.KeyboardArrowDown,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-
-                if (open) {
-                    for ((provider, _, _) in entries) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { choose(provider) }
-                                .padding(start = 80.dp, end = 20.dp, top = 6.dp, bottom = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
+                        Column(modifier = Modifier.weight(1f).padding(start = 16.dp)) {
                             Text(
-                                text = provider.loadLabel(pm),
-                                style = MaterialTheme.typography.bodyMedium,
+                                text = appLabel,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                text = "${entries.size} widget" + if (entries.size == 1) "" else "s",
+                                style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
+                        Icon(
+                            imageVector = if (open) {
+                                Icons.Default.KeyboardArrowUp
+                            } else {
+                                Icons.Default.KeyboardArrowDown
+                            },
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (open) {
+                        for (pair in entries.chunked(2)) {
+                            Row(modifier = Modifier.fillMaxWidth()) {
+                                for (provider in pair) {
+                                    val preview = remember(provider) {
+                                        runCatching {
+                                            val drawable = provider.loadPreviewImage(context, dpi)
+                                                ?: provider.loadIcon(context, dpi)
+                                            drawable.toBitmap().asImageBitmap()
+                                        }.getOrNull()
+                                    }
+                                    Column(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clickable { choose(provider) }
+                                            .padding(12.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                    ) {
+                                        if (preview != null) {
+                                            Image(
+                                                bitmap = preview,
+                                                contentDescription = null,
+                                                contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                                                modifier = Modifier.fillMaxWidth().height(130.dp),
+                                            )
+                                        }
+                                        Text(
+                                            text = provider.loadLabel(pm),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                        )
+                                        Text(
+                                            text = "${cells(provider.minWidth, density)} × ${cells(provider.minHeight, density)}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
-                HorizontalDivider(
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                )
             }
         }
     }
 }
+
+/** Android's rule of thumb for how many cells a widget of this size needs. */
+private fun cells(sizePx: Int, density: Float): Int =
+    ((sizePx / density + 30) / 70).toInt().coerceAtLeast(1)

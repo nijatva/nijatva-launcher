@@ -1,5 +1,9 @@
 package com.nijatva.launcher.ui
 
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Face
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -45,23 +49,21 @@ fun HomeMenu(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.35f))
             .clickable(onClick = onDismiss),
         contentAlignment = Alignment.Center,
     ) {
         Column(
             modifier = Modifier
-                .padding(horizontal = 40.dp)
+                .padding(horizontal = 56.dp)
                 .clip(RoundedCornerShape(28.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.96f))
                 // A tap on the card must not fall through to the scrim behind it.
-                .clickable(enabled = false) {}
-                .padding(vertical = 8.dp),
+                .clickable(enabled = false) {},
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            MenuRow(Icons.Default.Settings, "Wallpapers", onWallpapers)
-            MenuRow(Icons.Default.Settings, "Widgets", onWidgets)
-            MenuRow(Icons.Default.Home, "Edit home screen", onEditHome)
-            MenuRow(Icons.AutoMirrored.Filled.List, "Apps list", onAppsList)
+            MenuRow(Icons.Default.Face, "Wallpapers", onWallpapers)
+            MenuRow(Icons.Default.Add, "Widgets", onWidgets)
+            MenuRow(Icons.Default.Menu, "Apps list", onAppsList)
+            MenuRow(Icons.Default.Edit, "Edit home screen", onEditHome)
             MenuRow(Icons.Default.Home, "Home settings", onHomeSettings)
         }
     }
@@ -72,8 +74,10 @@ private fun MenuRow(icon: ImageVector, label: String, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .clip(RoundedCornerShape(4.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
             .clickable(onClick = onClick)
-            .padding(horizontal = 24.dp, vertical = 20.dp),
+            .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(20.dp),
     ) {
