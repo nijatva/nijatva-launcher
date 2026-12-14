@@ -30,7 +30,22 @@ object WallpaperBlur {
         cachedRadius = -1
     }
 
-    /** The blurred wallpaper, or null when the device has none we can read. */
+    /**
+     * The blurred wallpaper, or null when the device has none we can read.
+     *
+     * Lint wants MANAGE_EXTERNAL_STORAGE for [WallpaperManager.getDrawable] on newer API levels.
+     * This app will never hold that permission: it is the "all files access" grant, it needs a
+     * manual toggle in system settings, and no launcher has a reason to ask for it. The manifest
+     * already declares READ_EXTERNAL_STORAGE and READ_MEDIA_IMAGES, which is what is actually
+     * needed to read the wallpaper.
+     *
+     * Suppressed here rather than in lint.xml, because MissingPermission is a broad check and
+     * silencing it everywhere would hide a real one.
+     *
+     * The call is also wrapped in runCatching and returns null, so a device that refuses still
+     * draws a plain background instead of crashing.
+     */
+    @android.annotation.SuppressLint("MissingPermission")
     fun bitmap(context: Context, radius: Int): ImageBitmap? {
         if (cached != null && cachedRadius == radius) return cached
 
