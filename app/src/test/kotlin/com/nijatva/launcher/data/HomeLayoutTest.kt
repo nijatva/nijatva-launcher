@@ -154,7 +154,7 @@ class HomeLayoutTest {
     }
 
     @Test
-    fun `normalising drops empty trailing pages and orphaned folder references`() {
+    fun `normalising keeps empty pages and drops orphaned folder references`() {
         val layout = HomeLayout(
             pages = listOf(
                 listOf(HomeItem.App("a"), HomeItem.FolderRef("gone")),
@@ -163,7 +163,7 @@ class HomeLayoutTest {
             ),
             folders = emptyMap(),
         ).normalised()
-        assertEquals(1, layout.pages.size)
+        assertEquals(3, layout.pages.size)
         assertEquals(listOf<HomeItem>(HomeItem.App("a")), layout.page(0))
     }
 

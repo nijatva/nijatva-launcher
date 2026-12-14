@@ -215,7 +215,7 @@ data class HomeLayout(
     }
 
     /**
-     * Drops what cannot be drawn: empty trailing pages, folders with no apps, and any
+     * Drops what cannot be drawn: folders with no apps, and any
      * folder reference whose folder has gone. One page always survives.
      */
     fun normalised(): HomeLayout {
@@ -224,7 +224,6 @@ data class HomeLayout(
             page.filterNot { it is HomeItem.FolderRef && it.id !in folders }
         }
         if (pages.isEmpty()) pages = listOf(emptyList())
-        while (pages.size > 1 && pages.last().isEmpty()) pages = pages.dropLast(1)
         return copy(pages = pages, folders = folders)
     }
 

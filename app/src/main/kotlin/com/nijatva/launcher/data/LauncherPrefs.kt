@@ -125,8 +125,12 @@ class LauncherPrefs(context: Context) {
         } catch (bad: Exception) {
             return false
         }
+        // Both backup formats are accepted: "schema" files go to restore().
+        if (root.has("schema")) return restore(text)
+        if (!root.has("version")) return false
         val editor = prefs.edit()
         for (key in root.keys()) {
+            if (key == "version") continue
             when (val value = root.get(key)) {
                 is Boolean -> editor.putBoolean(key, value)
                 is Int -> editor.putInt(key, value)
@@ -333,7 +337,7 @@ class LauncherPrefs(context: Context) {
         private set
 
     /** Folders drawn as a 2x2 tile whose icons are tappable without opening the folder. */
-    var enlargedFolders by mutableStateOf(prefs.getBoolean(KEY_ENLARGED_FOLDERS, true))
+    var enlargedFolders by mutableStateOf(prefs.getBoolean(KEY_ENLARGED_FOLDERS, false))
         private set
 
     /** Index into [TRANSITIONS]. */
@@ -517,7 +521,7 @@ class LauncherPrefs(context: Context) {
         private set
 
     /** Whether the dock draws its own surface behind the icons. */
-    var dockBackground by mutableStateOf(prefs.getBoolean(KEY_DOCK_BACKGROUND, true))
+    var dockBackground by mutableStateOf(prefs.getBoolean(KEY_DOCK_BACKGROUND, false))
         private set
 
     /** Extra space under the dock, percent of the base padding. */
@@ -700,7 +704,7 @@ class LauncherPrefs(context: Context) {
     fun recordLaunch(packageName: String) {
         val next = launchCounts.toMutableMap()
         next[packageName] = (next[packageName] ?: 0) + 1
-        val trimmed = next.entries.sortedByDescending { it.value }.take(20).associate { it.key to it.value }
+        val trimmed = next.entries.sortedByDescending { it.value }.take(200).associate { it.key to it.value }
         launchCounts = trimmed
         val json = org.json.JSONObject()
         for ((key, value) in trimmed) json.put(key, value)
@@ -1001,6 +1005,7 @@ class LauncherPrefs(context: Context) {
         } catch (invalid: org.json.JSONException) {
             return false
         }
+        if (!root.has("schema")) return importJson(json)
         val schema = root.optInt("schema", -1)
         val nextLayout = when (schema) {
             SCHEMA -> HomeLayout.fromJson(root.optJSONObject("layout")) ?: return false
@@ -1078,10 +1083,11 @@ class LauncherPrefs(context: Context) {
     }
 
     private fun readList(key: String): List<String> =
-        prefs.getString(key, null)
-            ?.split(SEPARATOR)
-            ?.filter { it.isNotBlank() }
-            ?: emptyList()
+        when (val stored = prefs.all[key]) {
+            is String -> stored.split(SEPARATOR).filter { it.isNotBlank() }
+            is Set<*> -> stored.filterIsInstance<String>()
+            else -> emptyList()
+        }
 
     private fun readSet(key: String): Set<String> =
         prefs.getStringSet(key, null)?.toSet() ?: emptySet()

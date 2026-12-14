@@ -1686,7 +1686,10 @@ fun BackupSettingsPage(state: LauncherState, onBack: () -> Unit) {
             }
         }.getOrNull() ?: false
         message = if (restored) "Backup restored" else "That file is not a Nijatva backup"
-        if (restored) state.refresh()
+        if (restored) {
+            android.widget.Toast.makeText(context, "Backup restored", android.widget.Toast.LENGTH_SHORT).show()
+            (context as? android.app.Activity)?.recreate()
+        }
     }
 
     SettingsPage(title = stringResource(R.string.settings_backup), onBack = onBack) {

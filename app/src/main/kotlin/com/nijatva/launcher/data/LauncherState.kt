@@ -5,6 +5,12 @@ import android.os.UserHandle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Everything the screens read, in one place, so a package change refreshes all of them.
@@ -20,6 +26,12 @@ class LauncherState(context: Context) {
     val prefs = LauncherPrefs(appContext)
     val widgets = WidgetStore(appContext)
 
+    /** The home page last shown, so returning from the drawer or search keeps it. */
+    var homePage = 0
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private var loading: Job? = null
+
     var apps by mutableStateOf<List<AppEntry>>(emptyList())
         private set
 
@@ -34,7 +46,16 @@ class LauncherState(context: Context) {
     }
 
     fun refresh() {
-        val loadedApps = repository.loadLaunchable(prefs.iconPack)
+        loading?.cancel()
+        val pack = prefs.iconPack
+        loading = scope.launch {
+            // Labels and icons are slow to read, so they load off the main thread.
+            val loadedApps = withContext(Dispatchers.IO) { repository.loadLaunchable(pack) }
+            showApps(loadedApps)
+        }
+    }
+
+    private fun showApps(loadedApps: List<AppEntry>) {
         apps = loadedApps
         loaded = true
 
@@ -145,7 +166,7 @@ class LauncherState(context: Context) {
             .map { entry -> entry to SearchRanking.score(needle, entry.label) }
             .filter { it.second > 0 }
             .sortedWith(
-                compareByDescending<Pair<AppEntry, Int>> { it.second + (counts[it.first.packageName] ?: 0) * 20 }
+                compareByDescending<Pair<AppEntry, Int>> { it.second + (counts[it.first.packageName] ?: 0).coerceAtMost(5) * 10 }
                     .thenBy { it.first.label.lowercase() },
             )
             .map { it.first }

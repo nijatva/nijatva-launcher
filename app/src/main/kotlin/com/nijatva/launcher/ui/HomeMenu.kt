@@ -38,6 +38,7 @@ fun HomeMenu(
     onDismiss: () -> Unit,
     onWallpapers: () -> Unit,
     onWidgets: () -> Unit,
+    onEditHome: () -> Unit,
     onAppsList: () -> Unit,
     onHomeSettings: () -> Unit,
 ) {
@@ -59,6 +60,7 @@ fun HomeMenu(
         ) {
             MenuRow(Icons.Default.Settings, "Wallpapers", onWallpapers)
             MenuRow(Icons.Default.Settings, "Widgets", onWidgets)
+            MenuRow(Icons.Default.Home, "Edit home screen", onEditHome)
             MenuRow(Icons.AutoMirrored.Filled.List, "Apps list", onAppsList)
             MenuRow(Icons.Default.Home, "Home settings", onHomeSettings)
         }

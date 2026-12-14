@@ -145,7 +145,7 @@ private fun SettingsHub(
         if (uri == null) return@rememberLauncherForActivityResult
         val wrote = try {
             context.contentResolver.openOutputStream(uri)?.use { stream ->
-                stream.write(state.prefs.toJson().toByteArray())
+                stream.write(state.prefs.exportJson().toByteArray())
             }
             true
         } catch (failed: IOException) {
@@ -175,6 +175,8 @@ private fun SettingsHub(
             context.getString(if (restored) R.string.backup_restored else R.string.backup_invalid),
             Toast.LENGTH_SHORT,
         ).show()
+        // Reload every cached preference from disk.
+        if (restored) (context as? android.app.Activity)?.recreate()
     }
 
     Column(modifier = Modifier.fillMaxSize()) {

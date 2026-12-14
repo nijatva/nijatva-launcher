@@ -1,10 +1,11 @@
 package com.nijatva.launcher
 
 import android.appwidget.AppWidgetHost
-import android.content.BroadcastReceiver
-import android.content.Context
+import android.content.pm.LauncherApps
+import android.os.Handler
+import android.os.Looper
+import android.os.UserHandle
 import android.content.Intent
-import android.content.IntentFilter
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -24,7 +25,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.core.content.ContextCompat
 import com.nijatva.launcher.data.LauncherState
 import com.nijatva.launcher.ui.AppDrawer
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -121,6 +121,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     state.prefs.setWelcomed(true)
+                    if (uri != null) activity.recreate()
                 }
                 NijatvaTheme(dark = dark, accent = accent, taste = state.prefs.nijatvaTaste) {
                     Surface(
@@ -143,7 +144,13 @@ class MainActivity : ComponentActivity() {
                 ) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background,
+                    // Home lets the wallpaper through, with a light tint so text stays readable.
+                    color = if (screen == SCREEN_HOME) {
+                        MaterialTheme.colorScheme.background.copy(alpha = 0.25f)
+                    } else {
+                        MaterialTheme.colorScheme.background
+                    },
+                    contentColor = MaterialTheme.colorScheme.onBackground,
                 ) {
                     when (screen) {
                         SCREEN_DRAWER -> AppDrawer(
@@ -184,6 +191,10 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         SignatureTheme.applyTo(this)
+        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
+        window.setBackgroundDrawable(
+            android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT),
+        )
         epoch.intValue++
     }
 
@@ -211,19 +222,25 @@ private fun PackageChanges(onChange: () -> Unit) {
     val context = LocalContext.current
     val latest = rememberUpdatedState(onChange)
     DisposableEffect(context) {
-        val receiver = object : BroadcastReceiver() {
-            override fun onReceive(receiverContext: Context?, intent: Intent?) {
-                latest.value()
-            }
+        // LauncherApps reports changes in every profile, including the work profile.
+        val launcherApps = context.getSystemService(LauncherApps::class.java)
+        val callback = object : LauncherApps.Callback() {
+            override fun onPackageAdded(packageName: String, user: UserHandle) = latest.value()
+            override fun onPackageRemoved(packageName: String, user: UserHandle) = latest.value()
+            override fun onPackageChanged(packageName: String, user: UserHandle) = latest.value()
+            override fun onPackagesAvailable(
+                packageNames: Array<out String>,
+                user: UserHandle,
+                replacing: Boolean,
+            ) = latest.value()
+
+            override fun onPackagesUnavailable(
+                packageNames: Array<out String>,
+                user: UserHandle,
+                replacing: Boolean,
+            ) = latest.value()
         }
-        val filter = IntentFilter().apply {
-            addAction(Intent.ACTION_PACKAGE_ADDED)
-            addAction(Intent.ACTION_PACKAGE_REMOVED)
-            addAction(Intent.ACTION_PACKAGE_CHANGED)
-            addAction(Intent.ACTION_PACKAGE_REPLACED)
-            addDataScheme("package")
-        }
-        ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
-        onDispose { context.unregisterReceiver(receiver) }
+        launcherApps?.registerCallback(callback, Handler(Looper.getMainLooper()))
+        onDispose { launcherApps?.unregisterCallback(callback) }
     }
 }

@@ -131,9 +131,15 @@ fun HomeScreen(
     }
     val infinite = state.prefs.infiniteScroll && realPages > 1
     val pagerState = rememberPagerState(
-        initialPage = if (infinite) Int.MAX_VALUE / 2 else 0,
+        initialPage = state.homePage.coerceIn(0, realPages - 1).let { saved ->
+            if (infinite) Int.MAX_VALUE / 2 - (Int.MAX_VALUE / 2) % realPages + saved else saved
+        },
         pageCount = { if (infinite) Int.MAX_VALUE else realPages },
     )
+    androidx.compose.runtime.LaunchedEffect(pagerState, realPages) {
+        androidx.compose.runtime.snapshotFlow { pagerState.currentPage }
+            .collect { state.homePage = it % realPages }
+    }
 
     var showHomeMenu by remember { mutableStateOf(false) }
     var showQuickPanel by remember { mutableStateOf(false) }
@@ -238,21 +244,25 @@ fun HomeScreen(
             .padding(horizontal = 16.dp),
     ) {
         Spacer(modifier = Modifier.height(12.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            ClockHeader(
-                modifier = Modifier.weight(1f),
-                showGlance = state.prefs.showGlance && !state.prefs.glanceCard,
-            )
-            IconButton(onClick = onOpenSettings) {
-                Icon(
-                    imageVector = Icons.Default.Settings,
-                    contentDescription = stringResource(R.string.settings_title),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+        if (!state.prefs.glanceCard) {
+            GlanceHeader(showBattery = state.prefs.showGlance)
         }
-
         Spacer(modifier = Modifier.height(12.dp))
+        if (separate) {
+            PageDots(
+                count = realPages,
+                current = if (infinite) pagerState.currentPage % realPages else pagerState.currentPage,
+                showDots = state.prefs.showPageIndicator,
+                asLines = state.prefs.linePagination,
+                locked = state.prefs.lockLayout,
+                editMode = editMode,
+                onEditToggle = {
+                    editMode = !editMode
+                    selected = emptySet()
+                },
+                onAddPage = { state.prefs.updateLayout(state.prefs.layout.withPageAdded()) },
+            )
+        }
         if (state.prefs.glanceCard) {
             GlanceCard(
                 modifier = Modifier.padding(bottom = 10.dp),
@@ -363,6 +373,7 @@ fun HomeScreen(
         val pageContent: @Composable (Int) -> Unit = { page ->
             HomePage(
                 state = state,
+                onEmptyLongPress = { showHomeMenu = true },
                 pageIndex = page,
                 columns = state.prefs.columns,
                 rows = state.prefs.rows,
@@ -420,10 +431,6 @@ fun HomeScreen(
                     pageContent(if (infinite) page % realPages else page)
                 }
             }
-            if (state.prefs.searchAtBottom) {
-                Spacer(modifier = Modifier.height(8.dp))
-                searchBar()
-            }
             val removed = state.lastRemoved
             if (removed != null) {
                 UndoBar(
@@ -432,19 +439,6 @@ fun HomeScreen(
                     onDismiss = { state.clearUndo() },
                 )
             }
-            PageDots(
-                count = realPages,
-                current = if (infinite) pagerState.currentPage % realPages else pagerState.currentPage,
-                showDots = state.prefs.showPageIndicator,
-                asLines = state.prefs.linePagination,
-                locked = state.prefs.lockLayout,
-                editMode = editMode,
-                onEditToggle = {
-                    editMode = !editMode
-                    selected = emptySet()
-                },
-                onAddPage = { state.prefs.updateLayout(state.prefs.layout.withPageAdded()) },
-            )
         } else {
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) { pageContent(0) }
         }
@@ -480,9 +474,6 @@ fun HomeScreen(
                 },
             )
         } else {
-            if (separate && !state.prefs.minimalMode) {
-                AllAppsBar(count = state.visibleApps().size, onClick = onOpenDrawer)
-            }
             if (state.prefs.showDock && !state.prefs.minimalMode) {
                 Dock(
                     state = state,
@@ -493,6 +484,10 @@ fun HomeScreen(
                     },
                 )
             }
+        }
+        if (!editMode && state.prefs.searchAtBottom) {
+            Spacer(modifier = Modifier.height(12.dp))
+            searchBar()
         }
         Spacer(modifier = Modifier.height(8.dp))
     }
@@ -581,6 +576,10 @@ fun HomeScreen(
                 showHomeMenu = false
                 showWidgets = true
             },
+            onEditHome = {
+                showHomeMenu = false
+                if (!state.prefs.lockLayout) editMode = true
+            },
             onAppsList = {
                 showHomeMenu = false
                 onOpenDrawer()
@@ -650,6 +649,7 @@ private fun HomePage(
     onLongPressApp: (AppEntry) -> Unit,
     onToggleSelect: (String) -> Unit,
     onMoveSlot: (from: Int, to: Int) -> Unit,
+    onEmptyLongPress: () -> Unit,
 ) {
     val prefsPadding = state.prefs.gridPadding
 
@@ -730,6 +730,7 @@ private fun HomePage(
                             dragMoved = false
                             val index = tileIndexAt(gridState, offset)
                             dragSlot = latestTiles.value.getOrNull(index)?.slot ?: -1
+                            if (latestTiles.value.getOrNull(index) == null) onEmptyLongPress()
                         },
                         onDrag = { change, amount ->
                             change.consume()
@@ -763,7 +764,7 @@ private fun HomePage(
                 start = prefsPadding.dp, end = prefsPadding.dp, top = 12.dp, bottom = 12.dp,
             ),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalArrangement = Arrangement.spacedBy(gap),
+            verticalArrangement = Arrangement.spacedBy(gap, Alignment.Bottom),
         ) {
             items(
                 items = tiles,
@@ -1003,7 +1004,7 @@ private fun FolderTileView(
         Box(
             modifier = Modifier
                 .size(52.dp)
-                .clip(RoundedCornerShape(16.dp))
+                .clip(CircleShape)
                 .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center,
         ) {
@@ -1111,7 +1112,7 @@ private fun PageDots(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.Center,
+        horizontalArrangement = Arrangement.Start,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (showDots) for (index in 0 until count) {
@@ -1134,13 +1135,14 @@ private fun PageDots(
                 Box(
                     modifier = Modifier
                         .padding(horizontal = 3.dp)
-                        .size(if (index == current) 8.dp else 6.dp)
+                        .height(8.dp)
+                        .width(if (index == current) 16.dp else 8.dp)
                         .clip(CircleShape)
                         .background(colour),
                 )
             }
         }
-        if (!locked) IconButton(onClick = onEditToggle, modifier = Modifier.size(32.dp)) {
+        if (editMode && !locked) IconButton(onClick = onEditToggle, modifier = Modifier.size(32.dp)) {
             Icon(
                 imageVector = Icons.Default.Edit,
                 contentDescription = stringResource(R.string.edit_mode),
@@ -1151,7 +1153,7 @@ private fun PageDots(
                 },
             )
         }
-        IconButton(onClick = onAddPage, modifier = Modifier.size(32.dp)) {
+        if (editMode) IconButton(onClick = onAddPage, modifier = Modifier.size(32.dp)) {
             Icon(
                 imageVector = Icons.Default.Add,
                 contentDescription = stringResource(R.string.page_add),
@@ -1290,7 +1292,6 @@ fun Dock(
     val showBackground = state.prefs.dockBackground
     val pad = 10.dp * (state.prefs.dockPadding / 100f)
     Column(modifier = Modifier.fillMaxWidth()) {
-        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
         if (docked.isEmpty()) {
             Text(
                 text = stringResource(R.string.launcher_dock_hint),
@@ -1328,7 +1329,7 @@ fun Dock(
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             AppIcon(
                                 entry = entry,
-                                size = 44.dp * (state.prefs.dockIconSize / 100f),
+                                size = 52.dp * (state.prefs.dockIconSize / 100f),
                                 badge = if (state.prefs.badgesEnabled) BadgeStore.countFor(entry.packageName) else 0,
                             )
                             if (state.prefs.dockLabels) {
@@ -1344,6 +1345,32 @@ fun Dock(
                     }
                 }
             }
+        }
+    }
+}
+
+/** At-a-glance block: charging state while plugged in, otherwise the date. */
+@Composable
+private fun GlanceHeader(showBattery: Boolean) {
+    val context = LocalContext.current
+    val (level, charging) = rememberBattery()
+    val colour = MaterialTheme.colorScheme.onBackground
+    Column(modifier = Modifier.padding(start = 6.dp, top = 12.dp)) {
+        Text(
+            text = if (charging) {
+                "Charging"
+            } else {
+                android.text.format.DateFormat.getMediumDateFormat(context).format(java.util.Date())
+            },
+            style = MaterialTheme.typography.titleLarge,
+            color = colour,
+        )
+        if (showBattery && level >= 0) {
+            Text(
+                text = (if (charging) "⚡ " else "") + level + "%",
+                style = MaterialTheme.typography.bodyLarge,
+                color = colour,
+            )
         }
     }
 }

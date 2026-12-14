@@ -56,7 +56,7 @@ object IconPacks {
     }
 
     /** component/package -> drawable name, read once per pack. */
-    private val filterCache = HashMap<String, Map<String, String>>()
+    private val filterCache = java.util.concurrent.ConcurrentHashMap<String, Map<String, String>>()
 
     fun clearCache() = filterCache.clear()
 

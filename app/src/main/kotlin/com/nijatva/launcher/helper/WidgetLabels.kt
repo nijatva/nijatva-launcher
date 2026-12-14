@@ -23,11 +23,14 @@ object WidgetLabels {
         val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as? LauncherApps
         if (launcherApps != null) {
             for (profile in runCatching { launcherApps.profiles }.getOrNull().orEmpty()) {
-                val activity: android.content.pm.LauncherActivityInfo? = runCatching {
+                // LauncherApps answers with an ApplicationInfo, not a LauncherActivityInfo.
+                // The label still comes from the package manager, which now has an entry for
+                // a profile it could not see a moment ago.
+                val info: android.content.pm.ApplicationInfo? = runCatching {
                     launcherApps.getApplicationInfo(packageName, 0, profile)
                 }.getOrNull()
-                if (activity != null) {
-                    val label = runCatching { activity.label?.toString() }.getOrNull()
+                if (info != null) {
+                    val label = runCatching { manager.getApplicationLabel(info).toString() }.getOrNull()
                     if (!label.isNullOrBlank()) return label
                 }
             }
