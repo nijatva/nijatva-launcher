@@ -4,6 +4,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
+import android.os.Build
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -49,7 +52,14 @@ fun NijatvaTheme(
         else -> Color(0xFFF1F0EC)
     }
 
-    val scheme = if (dark) {
+    val scheme = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        // Material You.
+        //
+        // The launcher is the app that should follow the wallpaper most closely, because it is
+        // the first thing a person sees after changing it. Everything below this branch is the
+        // fallback for Android 11 and older, where there is no system palette to read.
+        if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    } else if (dark) {
         darkColorScheme(
             primary = accentColour,
             onPrimary = Color(SignatureTheme.onAccent(accent)),
@@ -109,11 +119,11 @@ private val NijatvaTypography = Typography(
     labelLarge = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
 )
 
-/** Radius scale from the same file: 12 rows and cards, 16 sheets, 20 hero. */
+/** Radius scale. large is 28dp: Material 3's container radius, and what a Pixel card uses. */
 private val NijatvaShapes = Shapes(
     extraSmall = RoundedCornerShape(12.dp),
     small = RoundedCornerShape(12.dp),
     medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(20.dp),
-    extraLarge = RoundedCornerShape(24.dp),
+    large = RoundedCornerShape(28.dp),
+    extraLarge = RoundedCornerShape(28.dp),
 )
