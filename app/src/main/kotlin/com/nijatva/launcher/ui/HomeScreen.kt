@@ -766,6 +766,17 @@ private fun HomePage(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalArrangement = Arrangement.spacedBy(gap, Alignment.Bottom),
         ) {
+            // At a Glance, full width, on the first page only.
+            //
+            // Pixel puts it at the top of the home screen and nowhere else. It is a full-width
+            // item rather than a header above the grid, so it scrolls with the icons and does not
+            // steal a fixed band of the screen on a phone with few apps.
+            if (pageIndex == 0) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    val context = androidx.compose.ui.platform.LocalContext.current
+                    AtAGlance(onClick = { openClock(context) })
+                }
+            }
             items(
                 items = tiles,
                 key = { tile -> tileKey(tile) },
