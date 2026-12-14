@@ -145,7 +145,7 @@ class MainActivity : ComponentActivity() {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     // Home lets the wallpaper through, with a light tint so text stays readable.
-                    color = if (screen == SCREEN_HOME) {
+                    color = if (screen == SCREEN_HOME || screen == SCREEN_DRAWER) {
                         MaterialTheme.colorScheme.background.copy(alpha = 0.25f)
                     } else {
                         MaterialTheme.colorScheme.background

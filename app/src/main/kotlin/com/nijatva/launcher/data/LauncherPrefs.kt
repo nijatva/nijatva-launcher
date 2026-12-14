@@ -422,11 +422,11 @@ class LauncherPrefs(context: Context) {
         private set
 
     /** The drawer as a grid of icons instead of a list of rows. */
-    var drawerGrid by mutableStateOf(prefs.getBoolean(KEY_DRAWER_GRID, false))
+    var drawerGrid by mutableStateOf(prefs.getBoolean(KEY_DRAWER_GRID, true))
         private set
 
     /** Columns in the drawer grid. */
-    var drawerColumns by mutableIntStateOf(prefs.getInt(KEY_DRAWER_COLUMNS, 5).coerceIn(3, 6))
+    var drawerColumns by mutableIntStateOf(prefs.getInt(KEY_DRAWER_COLUMNS, 4).coerceIn(3, 6))
         private set
 
     /** Gesture actions for the horizontal swipes and the two pinches. */

@@ -17,6 +17,9 @@
 ## Home screen (screenshot jaisa layout, untested)
 Glance header, upar page dots, neeche icons, bina background dock, sabse neeche search bar, wallpaper. Icons ke beech khali cell abhi nahi (item 2).
 
+## App drawer (Lawnchair jaisa, untested)
+Sheet, search, suggestions, Personal/Work tabs, work notice, pause work apps, scroll thumb. Nijatva tab aur A-Z strip hataye gaye.
+
 ## Baaki kaam (priority order)
 1. Build aur test: `./gradlew :app:testDebugUnitTest :app:assembleDebug`. `com.nijatva:signature` ke liye GITHUB_ACTOR aur GITHUB_TOKEN (read:packages) chahiye.
 2. Cell grid: `HomeLayout` mein har item ki cellX, cellY, spanX, spanY rakhein; purane layout ka migration aur tests likhein; `data/CellGrid.kt` ko UI se jodein.

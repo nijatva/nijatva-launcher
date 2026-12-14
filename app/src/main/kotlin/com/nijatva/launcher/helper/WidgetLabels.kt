@@ -24,8 +24,6 @@ object WidgetLabels {
         if (launcherApps != null) {
             for (profile in runCatching { launcherApps.profiles }.getOrNull().orEmpty()) {
                 // LauncherApps answers with an ApplicationInfo, not a LauncherActivityInfo.
-                // The label still comes from the package manager, which now has an entry for
-                // a profile it could not see a moment ago.
                 val info: android.content.pm.ApplicationInfo? = runCatching {
                     launcherApps.getApplicationInfo(packageName, 0, profile)
                 }.getOrNull()

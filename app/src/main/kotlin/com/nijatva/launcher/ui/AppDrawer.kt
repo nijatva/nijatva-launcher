@@ -1,6 +1,14 @@
 package com.nijatva.launcher.ui
 
 import android.os.Process
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.TextButton
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.outlined.Search
@@ -83,24 +91,56 @@ fun AppDrawer(
     val context = LocalContext.current
     var filter by remember { mutableIntStateOf(FILTER_PERSONAL) }
     var actionTarget by remember { mutableStateOf<AppEntry?>(null) }
-    var suiteOpen by remember { mutableStateOf(false) }
+    var smartCategory by remember { mutableIntStateOf(0) }
 
     val profiles = remember(state.apps) { state.profiles() }
     val personal = profiles.getOrNull(0) ?: Process.myUserHandle()
     val work = profiles.getOrNull(1)
-    val nijatva = state.visibleApps().filter { it.isNijatva }
+    val onWork = filter == FILTER_WORK && work != null
 
-    // Personal and Work each carry the whole suite plus their own profile's apps.
-    val base = when (filter) {
-        FILTER_NIJATVA -> nijatva
-        FILTER_WORK -> work?.let { state.appsForProfile(it) + nijatva } ?: nijatva
-        else -> state.appsForProfile(personal) + nijatva
-    }.distinctBy { it.key }.sortedBy { it.label.lowercase() }
+    // Quiet mode is Android's own "work apps paused" switch.
+    val userManager = remember { context.getSystemService(android.os.UserManager::class.java) }
+    var paused by remember { mutableStateOf(false) }
+    androidx.compose.runtime.DisposableEffect(work) {
+        fun read() {
+            paused = work != null && userManager?.isQuietModeEnabled(work) == true
+        }
+        read()
+        val receiver = object : android.content.BroadcastReceiver() {
+            override fun onReceive(c: android.content.Context?, intent: android.content.Intent?) {
+                read()
+                state.refresh()
+            }
+        }
+        val changes = android.content.IntentFilter().apply {
+            addAction(android.content.Intent.ACTION_MANAGED_PROFILE_AVAILABLE)
+            addAction(android.content.Intent.ACTION_MANAGED_PROFILE_UNAVAILABLE)
+        }
+        androidx.core.content.ContextCompat.registerReceiver(
+            context, receiver, changes, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+        onDispose { context.unregisterReceiver(receiver) }
+    }
 
-    var smartCategory by remember { mutableIntStateOf(0) }
-    val shown = base.filter { smartCategory == 0 || categoryOf(it) == smartCategory }
+    val notices = remember { context.getSharedPreferences("drawer_ui", android.content.Context.MODE_PRIVATE) }
+    var showNotice by remember { mutableStateOf(!notices.getBoolean("work_notice_closed", false)) }
 
-    val haptics = LocalHapticFeedback.current
+    val suite = state.visibleApps().filter { it.isNijatva }
+    val shown = when {
+        filter == FILTER_NIJATVA -> suite
+        // Personal and Work each carry the whole suite plus their own profile's apps.
+        onWork -> (state.appsForProfile(work!!) + suite).distinctBy { it.key }
+        else -> (state.appsForProfile(personal) + suite).distinctBy { it.key }
+    }
+        .filter { smartCategory == 0 || categoryOf(it) == smartCategory }
+        .sortedBy { it.label.lowercase() }
+
+    val columns = state.prefs.drawerColumns
+    // Most used first; a fresh install is topped up from the list so the row is never empty.
+    val suggested = (state.suggestions(columns) + state.appsForProfile(personal))
+        .distinctBy { it.key }
+        .take(columns)
+
     val listState = rememberLazyListState()
     val gridState = rememberLazyGridState()
     val scope = rememberCoroutineScope()
@@ -127,223 +167,105 @@ fun AppDrawer(
         com.nijatva.launcher.helper.IconBitmaps.preload(shown, iconPx)
     }
 
-    val letters = remember(shown) {
-        shown.mapNotNull { it.label.firstOrNull()?.uppercaseChar() }
-            .filter { it.isLetterOrDigit() }
-            .distinct()
-            .sorted()
-    }
+    var pull by remember { mutableStateOf(0f) }
 
     androidx.compose.runtime.CompositionLocalProvider(
         LocalIconShape provides state.prefs.iconShape,
         LocalIconRadius provides state.prefs.iconRadius,
     ) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .statusBarsPadding(),
-    ) {
-        // The wallpaper, blurred, sits on the solid floor. Null on a live wallpaper, in which
-        // case the theme's own background is what shows.
-        if (state.prefs.blurEnabled) {
-            val blurred = remember(state.prefs.blurRadius) {
-                com.nijatva.launcher.helper.WallpaperBlur.bitmap(context, state.prefs.blurRadius)
-            }
-            if (blurred != null) {
-                androidx.compose.foundation.Image(
-                    bitmap = blurred,
-                    contentDescription = null,
-                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
+    Column(modifier = Modifier.fillMaxSize().statusBarsPadding().padding(top = 8.dp)) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)),
+        ) {
+            // Drag the handle down to close.
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .pointerInput(Unit) {
+                        detectVerticalDragGestures(
+                            onDragStart = { pull = 0f },
+                            onDragEnd = { if (pull > 80f) onBack() },
+                        ) { _, amount -> pull += amount }
+                    }
+                    .padding(vertical = 14.dp),
+                contentAlignment = Alignment.Center,
+            ) {
                 Box(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.background.copy(alpha = 0.55f)),
+                        .width(32.dp)
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(MaterialTheme.colorScheme.onSurfaceVariant),
                 )
             }
-        }
 
-        Column(modifier = Modifier.fillMaxSize()) {
-            // ---------------------------------------------------------------- header
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 8.dp, top = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.nj_back),
-                        tint = MaterialTheme.colorScheme.onBackground,
-                    )
-                }
-                Text(
-                    text = "${tabName(filter)} (${shown.size})",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.weight(1f),
-                )
-                IconButton(onClick = onOpenSearch) {
-                    Icon(
-                        imageVector = Icons.Outlined.Search,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onBackground,
-                    )
-                }
-            }
-
-            // ---------------------------------------------------------------- search
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp)
+                    .padding(horizontal = 24.dp)
                     .clip(RoundedCornerShape(26.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
                     .clickable(onClick = onOpenSearch)
-                    .padding(horizontal = 18.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Search,
-                    contentDescription = null,
+                    contentDescription = "Search apps",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp),
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Text(
-                    text = "Search apps",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(24.dp),
                 )
             }
 
-            // ---------------------------------------------------------------- tabs
-            // A segmented pill, the way Lawnchair draws profile tabs: one rounded track with
-            // the chosen label filled in, rather than three separate chips.
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp)
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
-                    .padding(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                val tabs = listOf(
-                    FILTER_PERSONAL to stringResource(R.string.drawer_personal),
-                    FILTER_NIJATVA to "Nijatva",
-                    FILTER_WORK to stringResource(R.string.drawer_work),
-                )
-                for ((id, label) in tabs) {
-                    val selected = filter == id
-                    val enabled = id != FILTER_WORK || work != null
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(24.dp))
-                            .background(
-                                if (selected) {
-                                    MaterialTheme.colorScheme.primaryContainer
-                                } else {
-                                    androidx.compose.ui.graphics.Color.Transparent
-                                }
-                            )
-                            .clickable(enabled = enabled) { filter = id }
-                            .padding(vertical = 10.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = when {
-                                !enabled -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-                                selected -> MaterialTheme.colorScheme.onPrimaryContainer
-                                else -> MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                        )
-                    }
-                }
-            }
-
-            // ---------------------------------------------------------------- the suite
-            if (nijatva.isNotEmpty() && filter == FILTER_PERSONAL) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { suiteOpen = true }
-                        .padding(horizontal = 16.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    for (entry in nijatva.take(4)) {
-                        Box(modifier = Modifier.padding(end = 6.dp)) {
-                            AppIcon(entry = entry, size = 26.dp)
-                        }
-                    }
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "Nijatva (${nijatva.size})",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onBackground,
-                    )
-                }
-            }
-
-            // ---------------------------------------------------------------- frequent
-            val frequent = if (state.prefs.frequentlyUsed) state.suggestions(6) else emptyList()
-            if (frequent.isNotEmpty() && filter != FILTER_NIJATVA) {
-                Text(
-                    text = stringResource(R.string.drawer_frequent),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(start = 16.dp, top = 6.dp, bottom = 2.dp),
-                )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 12.dp, vertical = 2.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    for (entry in frequent) {
-                        CompactTile(
+            Row(modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 20.dp)) {
+                for (entry in suggested) {
+                    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
+                        AppTile(
                             entry = entry,
                             onClick = { openApp(context, state, entry) },
                             onLongClick = { actionTarget = entry },
+                            showLabel = state.prefs.showLabels,
+                            labelScale = state.prefs.labelSize,
+                            badge = if (state.prefs.badgesEnabled) BadgeStore.countFor(entry.packageName) else 0,
                         )
                     }
                 }
             }
 
-            // ---------------------------------------------------------------- categories
-            if (state.prefs.smartFolders) {
+            if (work != null) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    for ((index, name) in SMART_CATEGORIES.withIndex()) {
-                        val selected = smartCategory == index
+                    val tabs = listOf(
+                        FILTER_PERSONAL to stringResource(R.string.drawer_personal),
+                        FILTER_NIJATVA to "Nijatva",
+                        FILTER_WORK to stringResource(R.string.drawer_work),
+                    )
+                    for ((id, label) in tabs) {
+                        val selected = filter == id
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(14.dp))
+                                .weight(1f)
+                                .clip(RoundedCornerShape(12.dp))
                                 .background(
                                     if (selected) {
-                                        MaterialTheme.colorScheme.primary
+                                        MaterialTheme.colorScheme.primaryContainer
                                     } else {
-                                        MaterialTheme.colorScheme.surfaceVariant
-                                    }
+                                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+                                    },
                                 )
-                                .clickable { smartCategory = index }
-                                .padding(horizontal = 14.dp, vertical = 7.dp),
+                                .clickable { filter = id }
+                                .padding(vertical = 12.dp),
+                            contentAlignment = Alignment.Center,
                         ) {
                             Text(
-                                text = name,
+                                text = label,
                                 style = MaterialTheme.typography.labelLarge,
                                 color = if (selected) {
-                                    MaterialTheme.colorScheme.onPrimary
+                                    MaterialTheme.colorScheme.onPrimaryContainer
                                 } else {
                                     MaterialTheme.colorScheme.onSurfaceVariant
                                 },
@@ -353,24 +275,74 @@ fun AppDrawer(
                 }
             }
 
-            // ---------------------------------------------------------------- the list
-            Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
-                if (shown.isEmpty()) {
+            if (state.prefs.smartFolders) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    for ((index, name) in SMART_CATEGORIES.withIndex()) {
+                        FilterChip(
+                            selected = smartCategory == index,
+                            onClick = { smartCategory = index },
+                            label = { Text(name) },
+                        )
+                    }
+                }
+            }
+
+            val notice: @Composable () -> Unit = {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
+                        .padding(start = 20.dp, top = 12.dp, bottom = 12.dp, end = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Text(
-                        text = "No apps here",
-                        style = MaterialTheme.typography.bodyMedium,
+                        text = "Work apps are badged and visible to your IT admin",
+                        style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(
+                        onClick = {
+                            showNotice = false
+                            notices.edit().putBoolean("work_notice_closed", true).apply()
+                        },
+                    ) { Text("✕") }
+                }
+            }
+
+            Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                val space = PaddingValues(
+                    start = 12.dp,
+                    end = 12.dp,
+                    top = 8.dp,
+                    bottom = if (onWork) 96.dp else 16.dp,
+                )
+                if (onWork && paused) {
+                    Text(
+                        text = "Work apps are paused",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.align(Alignment.Center),
                     )
                 } else if (state.prefs.drawerGrid) {
                     LazyVerticalGrid(
                         state = gridState,
-                        columns = GridCells.Fixed(state.prefs.drawerColumns),
+                        columns = GridCells.Fixed(columns),
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 12.dp, end = 30.dp, top = 8.dp, bottom = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        contentPadding = space,
+                        verticalArrangement = Arrangement.spacedBy(24.dp),
                     ) {
+                        if (onWork && showNotice) {
+                            item(key = "notice", span = { GridItemSpan(maxLineSpan) }) { notice() }
+                        }
                         items(shown, key = { it.key }) { entry ->
                             AppTile(
                                 entry = entry,
@@ -386,8 +358,11 @@ fun AppDrawer(
                     LazyColumn(
                         state = listState,
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 12.dp, end = 30.dp, top = 8.dp, bottom = 8.dp),
+                        contentPadding = space,
                     ) {
+                        if (onWork && showNotice) {
+                            item(key = "notice") { notice() }
+                        }
                         listItems(items = shown, key = { it.key }) { entry ->
                             AppRow(
                                 entry = entry,
@@ -401,45 +376,60 @@ fun AppDrawer(
                     }
                 }
 
-                // The letter strip overlays the list instead of taking a column of its own.
-                if (letters.size > 1) {
-                    Column(
+                // Scroll thumb on the right edge; drag it to move through the list.
+                val grid = state.prefs.drawerGrid
+                if (!(onWork && paused) && shown.size > columns * 4) {
+                    BoxWithConstraints(
                         modifier = Modifier
                             .align(Alignment.CenterEnd)
-                            .padding(end = 2.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
-                            .padding(vertical = 4.dp, horizontal = 2.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        for (letter in letters) {
-                            Text(
-                                text = letter.toString(),
-                                fontSize = 10.sp,
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier
-                                    .width(20.dp)
-                                    .clickable {
-                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        val index = shown.indexOfFirst {
-                                            it.label.firstOrNull()?.uppercaseChar() == letter
-                                        }
-                                        if (index >= 0) {
-                                            scope.launch {
-                                                if (state.prefs.drawerGrid) {
-                                                    gridState.scrollToItem(index)
-                                                } else {
-                                                    listState.scrollToItem(index)
-                                                }
-                                            }
-                                        }
+                            .fillMaxHeight()
+                            .width(16.dp)
+                            .pointerInput(shown.size, grid) {
+                                detectVerticalDragGestures { change, _ ->
+                                    val fraction = (change.position.y / size.height).coerceIn(0f, 1f)
+                                    val index = (fraction * (shown.size - 1)).toInt()
+                                    scope.launch {
+                                        if (grid) gridState.scrollToItem(index) else listState.scrollToItem(index)
                                     }
-                                    .padding(vertical = 1.dp),
-                            )
+                                }
+                            },
+                    ) {
+                        val first = if (grid) gridState.firstVisibleItemIndex else listState.firstVisibleItemIndex
+                        val visible = if (grid) {
+                            gridState.layoutInfo.visibleItemsInfo.size
+                        } else {
+                            listState.layoutInfo.visibleItemsInfo.size
                         }
+                        val fraction = (first.toFloat() / (shown.size - visible).coerceAtLeast(1)).coerceIn(0f, 1f)
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .offset(y = (maxHeight - 56.dp) * fraction)
+                                .width(6.dp)
+                                .height(56.dp)
+                                .clip(RoundedCornerShape(3.dp))
+                                .background(MaterialTheme.colorScheme.primary),
+                        )
+                    }
+                }
+
+                if (onWork) {
+                    ExtendedFloatingActionButton(
+                        onClick = {
+                            val ok = android.os.Build.VERSION.SDK_INT >= 28 && runCatching {
+                                userManager?.requestQuietModeEnabled(!paused, work!!)
+                            }.isSuccess
+                            if (!ok) {
+                                android.widget.Toast.makeText(
+                                    context,
+                                    "Set this as your home app to pause work apps",
+                                    android.widget.Toast.LENGTH_SHORT,
+                                ).show()
+                            }
+                        },
+                        modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp),
+                    ) {
+                        Text(if (paused) "Turn on work apps" else "Pause work apps")
                     }
                 }
             }
@@ -449,35 +439,6 @@ fun AppDrawer(
 
     val target = actionTarget
     if (target != null) {
-        if (suiteOpen) {
-            ModalBottomSheet(
-                onDismissRequest = { suiteOpen = false },
-                containerColor = MaterialTheme.colorScheme.surface,
-            ) {
-                Column(modifier = Modifier.fillMaxWidth().padding(bottom = 20.dp)) {
-                    Text(
-                        text = stringResource(R.string.drawer_suite_folder, nijatva.size),
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
-                    )
-                    for (entry in nijatva) {
-                        AppRow(
-                            entry = entry,
-                            onClick = {
-                                suiteOpen = false
-                                openApp(context, state, entry)
-                            },
-                            onLongClick = {
-                                suiteOpen = false
-                                actionTarget = entry
-                            },
-                        )
-                    }
-                }
-            }
-        }
-
         AppActionsSheet(
             app = target,
             state = state,
@@ -511,43 +472,5 @@ private fun categoryOf(entry: AppEntry): Int {
         has("settings", "files", "calendar", "clock", "calculator", "notes",
             "vault", "launcher", "unisearch", "sampark") -> 6
         else -> 0
-    }
-}
-
-/** The tab's own name, for the header count. */
-private fun tabName(filter: Int): String = when (filter) {
-    FILTER_NIJATVA -> "Nijatva"
-    FILTER_WORK -> "Work"
-    else -> "Personal"
-}
-
-/**
- * A tile for the "Frequently used" strip: icon over a one-line label, sized so six fit a
- * phone width without the strip looking like a second grid.
- */
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-@Composable
-private fun CompactTile(
-    entry: AppEntry,
-    onClick: () -> Unit,
-    onLongClick: () -> Unit,
-) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
-            .width(64.dp)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(vertical = 2.dp),
-    ) {
-        AppIcon(entry = entry, size = 46.dp)
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = entry.label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onBackground,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-        )
     }
 }
